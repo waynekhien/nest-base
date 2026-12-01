@@ -11,7 +11,7 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] [Phase 1 — Database Migrations & Vá điểm khuyết hiện tại](./phase-1.md)
 - [x] [Phase 2 — Phân quyền RBAC động & Mở rộng Auth](./phase-2.md)
 - [x] [Phase 3 — Production Security Hardening & Observability](./phase-3.md)
-- [ ] [Phase 4 — Deployment Docker & Tài liệu hóa](./phase-4.md)
+- [x] [Phase 4 — Deployment Docker & Tài liệu hóa](./phase-4.md)
 
 ---
 
@@ -43,6 +43,6 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] Thêm cron job `@nestjs/schedule` chạy hằng ngày lúc 03:00 xóa các bản ghi `refresh_tokens` đã hết hạn
 
 ### Phase 4 — Deployment Docker & Tài liệu hóa ([chi tiết](./phase-4.md))
-- [ ] Tạo multi-stage `Dockerfile` và `.dockerignore`
-- [ ] Cập nhật `docker-compose.yml` bổ sung cấu hình chạy app production
-- [ ] Viết lại `README.md` phản ánh đúng kiến trúc, env, migration và luồng Auth của `nest-base`
+- [x] Tạo multi-stage `Dockerfile` và `.dockerignore`
+- [x] Cập nhật `docker-compose.yml` bổ sung cấu hình chạy app production (`profile: prod`)
+- [x] Viết lại `README.md` phản ánh đúng kiến trúc, env, migration, RBAC và luồng Auth của `nest-base`

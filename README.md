@@ -1,124 +1,266 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# `nest-base`
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Production-ready **NestJS 12** starter template với **TypeScript 6 (strict ESM)**, **PostgreSQL 17 + TypeORM Migrations**, **JWT Authentication (Access/Refresh Token Rotation & Reuse Detection)**, **Dynamic RBAC (`roles` & `permissions`)**, **Security Hardening** và **Docker multi-stage build**.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Tính năng cốt lõi
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **Nền tảng & Cấu hình:**
+  - NestJS 12 + TypeScript 6 (`strict: true`, `module: nodenext`, ESM).
+  - Validate biến môi trường bằng **Zod v4** ngay lúc khởi động (`src/config/env.validation.ts`).
+  - **TypeORM 1.1 + PostgreSQL 17** với CLI Migrations (`data-source.ts`, `migration:run`, `migration:generate`, `migration:revert`).
+  - Chuẩn hóa response thành công (`ResponseInterceptor`, tự động bỏ qua bọc JSON cho `204 No Content` và `@RawResponse()`) và response lỗi tập trung (`AllExceptionFilter`, `ServerException`).
+  - **Swagger UI** tại `/api/docs` (tự động bật ở `development`, tắt mặc định ở `production`, điều khiển qua `SWAGGER_ENABLED`).
+- **Xác thực & Phân quyền động (Auth & RBAC):**
+  - **JWT Access + Refresh Token Rotation** với pessimistic lock và **Reuse Detection** (phát hiện dùng lại token đã thu hồi sẽ tự động khóa toàn bộ phiên đăng nhập của user).
+  - Tự động thu hồi toàn bộ refresh token trong cùng transaction khi đổi mật khẩu hoặc vô hiệu hóa tài khoản (`isActive = false`).
+  - **RBAC động** tách 4 bảng `roles`, `permissions`, `role_permissions`, `user_roles` với mã quyền theo chuẩn `<module>.<action>`. Quyền được nạp trực tiếp từ DB qua `JwtAccessStrategy` nên thay đổi vai trò/quyền có hiệu lực ngay lập tức.
+  - Quản lý vai trò/quyền động qua API (`/api/v1/admin/roles`, `/api/v1/admin/roles/permissions`) kèm cơ chế bảo vệ vai trò hệ thống (`admin`, `user`).
+- **Định tuyến rõ ràng:** Global prefix `/api/v1` kết hợp `RouterModule`:
+  - `/api/v1/auth/*` — API xác thực dùng chung (`register`, `login`, `refresh`, `logout`, `logout-all`, `change-password`, `me`).
+  - `/api/v1/admin/*` — API quản trị (`users`, `roles`).
+  - `/api/v1/public/*` — API công khai/client (`health` và các module public mở rộng).
+- **Bảo mật & Vận hành (Production Hardening):**
+  - `helmet` security headers (bật strict CSP khi tắt Swagger), `CORS_ORIGINS` allowlist, `@nestjs/throttler` rate limiting (siết chặt `login`, `register`, `refresh`; miễn trừ `health`).
+  - `RequestIdMiddleware` (`X-Request-Id` chống log injection), `HttpLoggingInterceptor` và log lỗi ngữ cảnh 4xx/5xx trong `AllExceptionFilter`.
+  - Graceful shutdown (`app.enableShutdownHooks()`) và cron job `@nestjs/schedule` chạy lúc `03:00` hằng ngày dọn `refresh_tokens` đã quá hạn.
 
-## Project setup
+---
 
-```bash
-$ yarn install
+## Cấu trúc thư mục
+
+Tuân thủ nghiêm các quy tắc kiến trúc trong [AGENTS.md](./AGENTS.md):
+
+```text
+nest-base/
+├── docs/auth/                 # Tài liệu theo dõi tiến độ các phase
+├── src/
+│   ├── common/
+│   │   ├── constant/          # Hằng số dùng chung (auth, rbac, security, error-response...)
+│   │   ├── decorator/         # @Public, @Roles, @RequirePermissions, @CurrentUser, @RawResponse...
+│   │   ├── dto/               # DTO dùng chung (phân trang, SuccessResponseDto, HttpErrorResponseDto...)
+│   │   ├── entity/            # TypeORM entities (User, RefreshToken, Role, Permission)
+│   │   ├── enum/              # PermissionCode, ServerExceptionType
+│   │   ├── exception/         # ServerException
+│   │   ├── filter/            # AllExceptionFilter
+│   │   ├── guard/             # JwtAuthGuard, JwtRefreshGuard, RbacGuard
+│   │   ├── interceptor/       # HttpLoggingInterceptor, ResponseInterceptor
+│   │   ├── interface/         # Typed interfaces (JWT payloads, RequestWithId...)
+│   │   ├── middleware/        # RequestIdMiddleware
+│   │   ├── strategy/          # JwtAccessStrategy, JwtRefreshStrategy
+│   │   └── util/              # Hàm tiện ích thuần (hash, verify, pagination, CORS parser...)
+│   ├── config/                # Validate & nạp biến môi trường (Zod)
+│   ├── database/
+│   │   ├── migrations/        # TypeORM migrations
+│   │   ├── data-source.ts     # DataSource độc lập cho TypeORM CLI
+│   │   ├── database.module.ts
+│   │   └── database-status.logger.ts
+│   ├── modules/
+│   │   ├── auth/              # /api/v1/auth/*
+│   │   ├── health/            # /api/v1/public/health
+│   │   ├── role/              # /api/v1/admin/roles/*
+│   │   └── user/              # /api/v1/admin/users/*
+│   ├── app.module.ts
+│   └── main.ts
+├── Dockerfile                 # Multi-stage production build (Node 24 Alpine, non-root)
+├── docker-compose.yml         # PostgreSQL (mặc định) + App (profile: prod)
+└── .env.example
 ```
 
-## Compile and run the project
+---
 
+## Yêu cầu môi trường
+
+- **Node.js** `>= 24`
+- **Yarn** `4.x` (qua Corepack: `corepack enable`)
+- **Docker & Docker Compose** (để chạy PostgreSQL 17 hoặc đóng gói container)
+
+---
+
+## Biến môi trường
+
+Sao chép `.env.example` thành `.env` và điền giá trị phù hợp:
+
+| Biến | Bắt buộc | Mặc định | Mô tả |
+| :--- | :---: | :---: | :--- |
+| `NODE_ENV` | Có | — | `development`, `production`, hoặc `test` |
+| `PORT` | Có | — | Cổng lắng nghe HTTP (ví dụ `3000`) |
+| `DB_HOST` | Có | — | Host PostgreSQL (`localhost` ở local, `postgres` trong Docker) |
+| `DB_PORT` | Có | — | Cổng PostgreSQL (ví dụ `5432`) |
+| `DB_USERNAME` | Có | — | Username PostgreSQL |
+| `DB_PASSWORD` | Có | — | Mật khẩu PostgreSQL |
+| `DB_DATABASE` | Có | — | Tên database |
+| `DB_SYNCHRONIZE` | Có | — | Luôn đặt `false` khi dùng Migrations (`true` chỉ dùng dev nháp) |
+| `JWT_ACCESS_SECRET` | Có | — | Chuỗi bí mật ký access token (tối thiểu 32 ký tự) |
+| `JWT_ACCESS_EXPIRES_IN` | Có | — | Thời hạn access token (ví dụ `15m`, `1h`, `1d`) |
+| `JWT_REFRESH_SECRET` | Có | — | Chuỗi bí mật ký refresh token (tối thiểu 32 ký tự, khác access secret) |
+| `JWT_REFRESH_EXPIRES_IN` | Có | — | Thời hạn refresh token (ví dụ `7d`, `30d`) |
+| `CORS_ORIGINS` | Không | `*` | Danh sách origin hợp lệ phân tách bởi dấu `,` (hoặc `*`) |
+| `SWAGGER_ENABLED` | Không | `true` (dev) / `false` (prod) | Bật hoặc tắt Swagger UI tại `/api/docs` |
+| `THROTTLE_TTL_MS` | Không | `60000` | Cửa sổ thời gian rate limit toàn cục (ms) |
+| `THROTTLE_LIMIT` | Không | `100` | Số request tối đa trong cửa sổ toàn cục |
+
+---
+
+## Hướng dẫn chạy Local
+
+### 1. Cài đặt dependency & chuẩn bị `.env`
 ```bash
-# development
-$ yarn run start
-
-# watch mode
-$ yarn run start:dev
-
-# production mode
-$ yarn run start:prod
+cp .env.example .env
+yarn install
 ```
 
-## Run tests
-
+### 2. Khởi chạy PostgreSQL 17 bằng Docker
 ```bash
-# unit tests
-$ yarn run test
-
-# e2e tests
-$ yarn run test:e2e
-
-# test coverage
-$ yarn run test:cov
+docker compose up -d
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
+### 3. Chạy Migrations
 ```bash
-$ yarn install -g @nestjs/mau
-$ mau deploy
+yarn migration:run
+```
+Migration tự động tạo bảng `users`, `refresh_tokens`, `roles`, `permissions`, `role_permissions`, `user_roles` cùng 9 quyền hệ thống và 2 vai trò mặc định (`admin`, `user`).
+
+### 4. Chạy server ở chế độ development
+```bash
+yarn start:dev
+```
+- API base URL: `http://localhost:3000/api/v1`
+- Health check: `http://localhost:3000/api/v1/public/health`
+- Swagger UI: `http://localhost:3000/api/docs`
+
+### 5. Tạo tài khoản đầu tiên & gán quyền `admin`
+1. Gọi `POST /api/v1/auth/register` để tạo tài khoản mới (mặc định nhận vai trò `user`).
+2. Nếu cần cấp quyền `admin` cho tài khoản vừa tạo, chạy SQL trên PostgreSQL (thay `<EMAIL>` bằng email của bạn):
+```bash
+docker exec -i nest_base_postgres psql -U "$DB_USERNAME" -d "$DB_DATABASE" <<'SQL'
+INSERT INTO user_roles ("userId", "roleId")
+SELECT u.id, r.id
+FROM users u
+CROSS JOIN roles r
+WHERE u.email = '<EMAIL>' AND r.code = 'admin'
+ON CONFLICT DO NOTHING;
+SQL
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Observability
+## Triển khai với Docker (Production)
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project:
-
+### Build image độc lập
 ```bash
-$ yarn install @nestjs/observe
+docker build -t nest-base:latest .
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/overview) - it takes a single import and an app key.
+### Chạy trọn bộ PostgreSQL + App bằng Docker Compose
+```bash
+# Khởi chạy postgres + app (profile prod)
+docker compose --profile prod up -d --build
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+# Chạy migration bên trong container app (không cần devDependencies)
+docker compose --profile prod exec app node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js
+```
 
-## Resources
+---
 
-Check out a few resources that may come in handy when working with NestJS:
+## Danh sách API chính
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### Auth dùng chung (`/api/v1/auth`)
+| Method | Endpoint | Xác thực | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `POST` | `/api/v1/auth/register` | Public | Đăng ký tài khoản mới (vai trò mặc định `user`, giới hạn 5 req/phút) |
+| `POST` | `/api/v1/auth/login` | Public | Đăng nhập, trả `accessToken`, `refreshToken`, `user` (giới hạn 10 req/phút) |
+| `POST` | `/api/v1/auth/refresh` | Public + Refresh Token | Làm mới cặp token có rotation & reuse detection (giới hạn 20 req/phút) |
+| `POST` | `/api/v1/auth/logout` | Bearer JWT | Thu hồi refresh token hiện tại (`204 No Content`) |
+| `POST` | `/api/v1/auth/logout-all` | Bearer JWT | Thu hồi toàn bộ refresh token đang hoạt động (`204 No Content`) |
+| `PATCH` | `/api/v1/auth/change-password` | Bearer JWT | Đổi mật khẩu và thu hồi toàn bộ phiên cũ (`204 No Content`) |
+| `GET` | `/api/v1/auth/me` | Bearer JWT | Lấy thông tin người dùng, vai trò và quyền hiện tại |
+| `PATCH` | `/api/v1/auth/me` | Bearer JWT | Cập nhật `name` và `description` cá nhân |
 
-## Support
+### Admin — Users (`/api/v1/admin/users`)
+| Method | Endpoint | Permission yêu cầu | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `POST` | `/api/v1/admin/users` | `users.create` | Tạo người dùng mới kèm `roleCodes` |
+| `GET` | `/api/v1/admin/users` | `users.read` | Danh sách phân trang kèm lọc `search`, `isActive`, `role` |
+| `GET` | `/api/v1/admin/users/:id` | `users.read` | Xem chi tiết người dùng |
+| `PATCH` | `/api/v1/admin/users/:id` | `users.update` | Cập nhật thông tin/vai trò (đổi mật khẩu hoặc khóa sẽ tự revoke token) |
+| `DELETE` | `/api/v1/admin/users/:id` | `users.delete` | Xóa người dùng (chặn tự xóa chính mình, `204 No Content`) |
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+### Admin — Roles & Permissions (`/api/v1/admin/roles`)
+| Method | Endpoint | Permission yêu cầu | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/v1/admin/roles/permissions` | `permissions.read` | Danh sách toàn bộ quyền hệ thống |
+| `GET` | `/api/v1/admin/roles` | `roles.read` | Danh sách toàn bộ vai trò |
+| `GET` | `/api/v1/admin/roles/:id` | `roles.read` | Chi tiết một vai trò |
+| `POST` | `/api/v1/admin/roles` | `roles.create` | Tạo vai trò tùy chỉnh và gán danh sách quyền |
+| `PATCH` | `/api/v1/admin/roles/:id` | `roles.update` | Cập nhật vai trò & quyền (bảo vệ quyền của role `admin`) |
+| `DELETE` | `/api/v1/admin/roles/:id` | `roles.delete` | Xóa vai trò tùy chỉnh (chặn xóa system role, `204 No Content`) |
 
-## Stay in touch
+### Public (`/api/v1/public`)
+| Method | Endpoint | Xác thực | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/v1/public/health` | Public (`@SkipThrottle`, `@RawResponse`) | Kiểm tra trạng thái server, uptime và kết nối PostgreSQL |
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+---
 
-## License
+## Định dạng Response & Error chuẩn
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+**Thành công (`200` / `201`):**
+```json
+{
+  "success": true,
+  "message": "Request successful",
+  "data": {},
+  "meta": {
+    "page": 1,
+    "pageSize": 10,
+    "totalPages": 1,
+    "total": 1
+  }
+}
+```
+*(Các endpoint `204 No Content` trả body rỗng hoàn toàn; `meta` chỉ xuất hiện ở API phân trang.)*
+
+**Lỗi (`4xx` / `5xx`):**
+```json
+{
+  "success": false,
+  "statusCode": 403,
+  "errorCode": "resource_forbidden",
+  "message": "Access denied",
+  "timestamp": "2026-12-01T14:00:00.000Z"
+}
+```
+*(Trường `details` chỉ hiển thị ở môi trường khác `production`; mọi response đều kèm header `X-Request-Id` để tra cứu log.)*
+
+---
+
+## Các lệnh hữu ích
+
+```bash
+# Phát triển & Build
+yarn start:dev              # Chạy watch mode
+yarn build                  # Build ESM ra dist/
+yarn start:prod             # Chạy bản production từ dist/main
+
+# Chất lượng mã nguồn
+yarn lint                   # Chạy oxlint --type-aware
+yarn format                 # Format code với Prettier
+yarn tsc --noEmit           # Kiểm tra strict TypeScript
+
+# Database Migrations
+yarn migration:show         # Xem trạng thái các migration
+yarn migration:run          # Build và chạy toàn bộ migration chưa thực thi
+yarn migration:run:prod     # Chạy migration từ dist/ có sẵn (không cần nest build)
+yarn migration:revert       # Hoàn tác migration gần nhất
+yarn migration:generate src/database/migrations/<ten-migration>
+yarn migration:create src/database/migrations/<ten-migration>
+```
+
+---
+
+## Tài liệu tham khảo nội bộ
+
+- Quy tắc coding bắt buộc: [AGENTS.md](./AGENTS.md)
+- Theo dõi tiến độ các phase: [docs/auth/README.md](./docs/auth/README.md)
