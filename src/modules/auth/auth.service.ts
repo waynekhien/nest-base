@@ -1,11 +1,23 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { Cron } from '@nestjs/schedule';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
-import { DataSource, type EntityManager, IsNull, Repository } from 'typeorm';
+import {
+  DataSource,
+  type EntityManager,
+  IsNull,
+  LessThan,
+  Repository,
+} from 'typeorm';
 import { JWT_TOKEN_TYPE } from '../../common/constant/auth.constant.js';
 import { ERROR_RESPONSE } from '../../common/constant/error-response.constant.js';
+import { REFRESH_TOKEN_CLEANUP_CRON } from '../../common/constant/security.constant.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { RefreshToken } from '../../common/entity/refresh-token.entity.js';
 import { User } from '../../common/entity/user.entity.js';
@@ -41,6 +53,8 @@ type RefreshTransactionOutcome =
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
@@ -194,6 +208,22 @@ export class AuthService {
     updateProfileDto: UpdateProfileDto,
   ): Promise<UserResponseDto> {
     return this.userService.updateOwnProfile(userId, updateProfileDto);
+  }
+
+  @Cron(REFRESH_TOKEN_CLEANUP_CRON)
+  async cleanupExpiredRefreshTokens(): Promise<number> {
+    const deleteResult = await this.refreshTokenRepository.delete({
+      expiresAt: LessThan(new Date()),
+    });
+    const deletedCount = deleteResult.affected ?? 0;
+
+    if (deletedCount > 0) {
+      this.logger.log(
+        `Cleaned up ${deletedCount} expired refresh token record(s)`,
+      );
+    }
+
+    return deletedCount;
   }
 
   private async executeRefreshRotation(
