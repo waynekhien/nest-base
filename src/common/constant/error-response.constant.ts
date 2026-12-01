@@ -51,6 +51,11 @@ export const ERROR_RESPONSE = {
     message:
       'Incorrect username or password. Please check your credentials and try again',
   },
+  INVALID_CURRENT_PASSWORD: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.INVALID_CURRENT_PASSWORD,
+    message: 'Current password is incorrect',
+  },
   INVALID_REFRESH_TOKEN: {
     statusCode: HttpStatus.UNAUTHORIZED,
     errorCode: ServerExceptionType.INVALID_REFRESH_TOKEN,
@@ -70,5 +75,31 @@ export const ERROR_RESPONSE = {
     statusCode: HttpStatus.FORBIDDEN,
     errorCode: ServerExceptionType.USER_DEACTIVATED,
     message: 'Account access denied',
+  },
+  CANNOT_DELETE_SELF: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.CANNOT_DELETE_SELF,
+    message: 'You cannot delete your own account',
+  },
+  // Roles & Permissions
+  ROLE_NOT_FOUND: {
+    statusCode: HttpStatus.NOT_FOUND,
+    errorCode: ServerExceptionType.ROLE_NOT_FOUND,
+    message: 'Role not found',
+  },
+  ROLE_ALREADY_EXISTS: {
+    statusCode: HttpStatus.CONFLICT,
+    errorCode: ServerExceptionType.ROLE_ALREADY_EXISTS,
+    message: 'Role code already exists',
+  },
+  SYSTEM_ROLE_PROTECTED: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.SYSTEM_ROLE_PROTECTED,
+    message: 'System role cannot be modified or deleted',
+  },
+  PERMISSION_NOT_FOUND: {
+    statusCode: HttpStatus.NOT_FOUND,
+    errorCode: ServerExceptionType.PERMISSION_NOT_FOUND,
+    message: 'One or more permissions were not found',
   },
 } as const satisfies Record<string, ErrorResponseDefinition>;

@@ -21,6 +21,28 @@ export function ApiSuccessResponse(
   );
 }
 
+export function ApiSuccessArrayResponse(
+  model: Type<unknown>,
+  status: HttpStatus = HttpStatus.OK,
+): MethodDecorator & ClassDecorator {
+  return applyDecorators(
+    ApiExtraModels(SuccessResponseDto, model),
+    ApiResponse({
+      status,
+      schema: {
+        allOf: [
+          { $ref: getSchemaPath(SuccessResponseDto) },
+          {
+            properties: {
+              data: { type: 'array', items: { $ref: getSchemaPath(model) } },
+            },
+          },
+        ],
+      },
+    }),
+  );
+}
+
 export function ApiPaginatedResponse(
   model: Type<unknown>,
 ): MethodDecorator & ClassDecorator {

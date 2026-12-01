@@ -2,6 +2,8 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinTable,
+  ManyToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -10,6 +12,7 @@ import {
   EMAIL_MAX_LENGTH,
   NAME_MAX_LENGTH,
 } from '../constant/user.constant.js';
+import { Role } from './role.entity.js';
 
 @Entity('users')
 export class User {
@@ -30,6 +33,14 @@ export class User {
 
   @Column({ type: 'boolean', default: true })
   isActive: boolean;
+
+  @ManyToMany(() => Role, (role) => role.users)
+  @JoinTable({
+    name: 'user_roles',
+    joinColumn: { name: 'userId', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'roleId', referencedColumnName: 'id' },
+  })
+  roles: Role[];
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;

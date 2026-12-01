@@ -25,6 +25,20 @@ export class UserResponseDto {
   isActive: boolean;
 
   @ApiProperty({
+    example: ['user'],
+    type: [String],
+    description: 'Danh sách mã vai trò của người dùng',
+  })
+  roles: string[];
+
+  @ApiProperty({
+    example: ['users.read'],
+    type: [String],
+    description: 'Danh sách mã quyền hiệu lực tổng hợp từ các vai trò',
+  })
+  permissions: string[];
+
+  @ApiProperty({
     example: '2026-11-10T07:30:00.000Z',
     description: 'Thời điểm tạo',
   })

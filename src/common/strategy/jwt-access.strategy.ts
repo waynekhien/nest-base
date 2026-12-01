@@ -35,9 +35,10 @@ export class JwtAccessStrategy extends PassportStrategy(
       throw ServerException.fromErrorResponse(ERROR_RESPONSE.UNAUTHORIZED);
     }
 
-    const user = await this.dataSource
-      .getRepository(User)
-      .findOne({ where: { id: payload.sub } });
+    const user = await this.dataSource.getRepository(User).findOne({
+      where: { id: payload.sub },
+      relations: { roles: { permissions: true } },
+    });
 
     if (!user) {
       throw ServerException.fromErrorResponse(ERROR_RESPONSE.UNAUTHORIZED);
