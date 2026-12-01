@@ -1,9 +1,13 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { JwtSignOptions } from '@nestjs/jwt';
 import { z } from 'zod';
 import {
   JWT_EXPIRES_IN_PATTERN,
   JWT_SECRET_MIN_LENGTH,
 } from '../common/constant/auth.constant.js';
+
+const DEFAULT_ENV_FILE_NAME = '.env';
 
 type JwtExpiresInString = Exclude<
   NonNullable<JwtSignOptions['expiresIn']>,
@@ -18,15 +22,19 @@ const booleanFromEnv = z
   .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
   .transform((value) => value === true || value === 'true' || value === '1');
 
-export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']),
-  PORT: z.coerce.number().int().positive(),
-
+export const databaseConnectionEnvSchema = z.object({
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().positive(),
   DB_USERNAME: z.string().min(1),
   DB_PASSWORD: z.string().min(1),
   DB_DATABASE: z.string().min(1),
+});
+
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']),
+  PORT: z.coerce.number().int().positive(),
+
+  ...databaseConnectionEnvSchema.shape,
   DB_SYNCHRONIZE: booleanFromEnv,
 
   JWT_ACCESS_SECRET: z.string().min(JWT_SECRET_MIN_LENGTH),
@@ -43,6 +51,17 @@ export const envSchema = z.object({
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
+export type DatabaseConnectionEnvConfig = z.infer<
+  typeof databaseConnectionEnvSchema
+>;
+
+export function loadEnvFileIfExists(
+  envFilePath: string = resolve(process.cwd(), DEFAULT_ENV_FILE_NAME),
+): void {
+  if (existsSync(envFilePath)) {
+    process.loadEnvFile(envFilePath);
+  }
+}
 
 export function validateEnv(config: Record<string, unknown>): EnvConfig {
   const parsed = envSchema.safeParse(config);
@@ -50,6 +69,21 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
   if (!parsed.success) {
     const formattedErrors = z.prettifyError(parsed.error);
     throw new Error(`Invalid environment variables:\n${formattedErrors}`);
+  }
+
+  return parsed.data;
+}
+
+export function validateDatabaseConnectionEnv(
+  config: Record<string, unknown>,
+): DatabaseConnectionEnvConfig {
+  const parsed = databaseConnectionEnvSchema.safeParse(config);
+
+  if (!parsed.success) {
+    const formattedErrors = z.prettifyError(parsed.error);
+    throw new Error(
+      `Invalid database environment variables:\n${formattedErrors}`,
+    );
   }
 
   return parsed.data;
