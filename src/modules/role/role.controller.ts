@@ -34,7 +34,7 @@ import { RoleResponseDto } from './dto/role-response.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { RoleService } from './role.service.js';
 
-@ApiTags('Roles')
+@ApiTags('Admin - Roles')
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({
   description: 'Chưa xác thực hoặc access token không hợp lệ',

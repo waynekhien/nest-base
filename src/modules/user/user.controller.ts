@@ -37,7 +37,7 @@ import { FindUsersQueryDto } from './dto/find-users-query.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserService } from './user.service.js';
 
-@ApiTags('Users')
+@ApiTags('Admin - Users')
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({
   description: 'Chưa xác thực hoặc access token không hợp lệ',

@@ -10,7 +10,7 @@ import { RawResponse } from '../../common/decorator/raw-response.decorator.js';
 import { HealthResponseDto } from './dto/health-response.dto.js';
 import { HealthService } from './health.service.js';
 
-@ApiTags('Health')
+@ApiTags('Public - Health')
 @Public()
 @RawResponse()
 @Controller('health')

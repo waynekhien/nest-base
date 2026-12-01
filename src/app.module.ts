@@ -1,6 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import {
+  APP_FILTER,
+  APP_GUARD,
+  APP_INTERCEPTOR,
+  RouterModule,
+} from '@nestjs/core';
+import { API_ROUTE_PREFIX } from './common/constant/route-prefix.constant.js';
 import { AllExceptionFilter } from './common/filter/all-exception.filter.js';
 import { JwtAuthGuard } from './common/guard/jwt-auth.guard.js';
 import { RbacGuard } from './common/guard/rbac.guard.js';
@@ -23,6 +29,16 @@ import { UserModule } from './modules/user/user.module.js';
     HealthModule,
     RoleModule,
     UserModule,
+    RouterModule.register([
+      {
+        path: API_ROUTE_PREFIX.ADMIN,
+        children: [UserModule, RoleModule],
+      },
+      {
+        path: API_ROUTE_PREFIX.PUBLIC,
+        children: [HealthModule],
+      },
+    ]),
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionFilter },
