@@ -10,7 +10,7 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 
 - [x] [Phase 1 — Database Migrations & Vá điểm khuyết hiện tại](./phase-1.md)
 - [x] [Phase 2 — Phân quyền RBAC động & Mở rộng Auth](./phase-2.md)
-- [ ] [Phase 3 — Production Security Hardening & Observability](./phase-3.md)
+- [x] [Phase 3 — Production Security Hardening & Observability](./phase-3.md)
 - [ ] [Phase 4 — Deployment Docker & Tài liệu hóa](./phase-4.md)
 
 ---
@@ -34,12 +34,13 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] Tách prefix định tuyến API thành `/admin/*` (`users`, `roles`), `/public/*` (`health` và các module public) và giữ `/auth/*` dùng chung qua `RouterModule`
 
 ### Phase 3 — Production Security Hardening & Observability ([chi tiết](./phase-3.md))
-- [ ] Tích hợp `helmet` security headers
-- [ ] Cấu hình `CORS_ORIGINS` qua biến môi trường thay vì mở toàn bộ
-- [ ] Tích hợp rate limiting (`@nestjs/throttler`) — siết chặt cho `/auth/login`, `/auth/register`, `/auth/refresh`
-- [ ] Thêm `SWAGGER_ENABLED` để bật/tắt Swagger theo môi trường
-- [ ] Bổ sung `X-Request-Id`, HTTP request logging và nâng cấp `AllExceptionFilter` log lỗi 5xx
-- [ ] Cơ chế dọn dẹp các bản ghi `refresh_tokens` đã hết hạn
+- [x] Thêm global prefix `/api/v1` cho toàn bộ API (`/api/v1/admin/*`, `/api/v1/public/*`, `/api/v1/auth/*`)
+- [x] Tích hợp `helmet` security headers
+- [x] Cấu hình `CORS_ORIGINS` qua biến môi trường thay vì mở toàn bộ
+- [x] Tích hợp rate limiting (`@nestjs/throttler`) — siết chặt cho `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/refresh` và miễn trừ `/api/v1/public/health`
+- [x] Thêm `SWAGGER_ENABLED` để bật/tắt Swagger theo môi trường (mặc định tắt ở `production`)
+- [x] Bổ sung `RequestIdMiddleware` (`X-Request-Id`), `HttpLoggingInterceptor` và nâng cấp `AllExceptionFilter` log lỗi 4xx/5xx kèm ngữ cảnh
+- [x] Thêm cron job `@nestjs/schedule` chạy hằng ngày lúc 03:00 xóa các bản ghi `refresh_tokens` đã hết hạn
 
 ### Phase 4 — Deployment Docker & Tài liệu hóa ([chi tiết](./phase-4.md))
 - [ ] Tạo multi-stage `Dockerfile` và `.dockerignore`
