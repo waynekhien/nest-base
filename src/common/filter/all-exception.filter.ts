@@ -13,9 +13,11 @@ import { ERROR_RESPONSE } from '../constant/error-response.constant.js';
 import { PRODUCTION_ENVIRONMENT } from '../constant/environment.constant.js';
 import { HttpErrorResponseDto } from '../dto/http-error-response.dto.js';
 import { ServerException } from '../exception/server.exception.js';
+import type { RequestWithId } from '../interface/request-with-id.interface.js';
 import { convertErrorToObject } from '../util/convert-error-to-object.util.js';
 
 const FALLBACK_ERROR_CODE = 'http_error';
+const UNKNOWN_REQUEST_ID = 'unknown';
 
 type HttpErrorBody = Pick<HttpErrorResponseDto, keyof HttpErrorResponseDto>;
 
@@ -31,6 +33,7 @@ export class AllExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const { httpAdapter } = this.httpAdapterHost;
     const context = host.switchToHttp();
+    const request = context.getRequest<RequestWithId>();
 
     const errorBody =
       exception instanceof HttpException
@@ -41,6 +44,8 @@ export class AllExceptionFilter implements ExceptionFilter {
       ...errorBody,
       timestamp: new Date().toISOString(),
     };
+
+    this.logException(request, responseBody, exception);
 
     if (this.isProduction()) {
       delete responseBody.details;
@@ -73,16 +78,45 @@ export class AllExceptionFilter implements ExceptionFilter {
   }
 
   private buildUnknownErrorBody(exception: unknown): HttpErrorBody {
-    this.logger.error(
-      'A non-http error was thrown',
-      exception instanceof Error ? exception.stack : String(exception),
-    );
-
     return {
       success: false,
       ...ERROR_RESPONSE.INTERNAL_SERVER_ERROR,
       details: convertErrorToObject(exception),
     };
+  }
+
+  private logException(
+    request: RequestWithId,
+    responseBody: HttpErrorBody,
+    exception: unknown,
+  ): void {
+    const requestId = request.requestId ?? UNKNOWN_REQUEST_ID;
+    const method = request.method ?? 'UNKNOWN';
+    const url = request.originalUrl ?? request.url ?? '';
+    const messageText = Array.isArray(responseBody.message)
+      ? responseBody.message.join('; ')
+      : responseBody.message;
+    const summary = `[${requestId}] ${method} ${url} ${responseBody.statusCode} ${responseBody.errorCode} - ${messageText}`;
+
+    if (responseBody.statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      this.logger.error(summary, this.extractErrorStack(exception));
+      return;
+    }
+
+    this.logger.warn(summary);
+  }
+
+  private extractErrorStack(exception: unknown): string {
+    if (exception instanceof Error) {
+      const causeStack =
+        exception.cause instanceof Error && exception.cause.stack
+          ? `\nCaused by: ${exception.cause.stack}`
+          : '';
+
+      return `${exception.stack ?? exception.message}${causeStack}`;
+    }
+
+    return String(exception);
   }
 
   private extractMessage(
