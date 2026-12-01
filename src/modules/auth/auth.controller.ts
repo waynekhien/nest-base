@@ -4,11 +4,14 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOperation,
@@ -24,15 +27,32 @@ import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { JwtRefreshGuard } from '../../common/guard/jwt-refresh.guard.js';
 import type { VerifiedRefreshToken } from '../../common/interface/verified-refresh-token.interface.js';
 import { AuthService } from './auth.service.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginResponseDto } from './dto/login-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenResponseDto } from './dto/refresh-token-response.dto.js';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Public()
+  @Post('register')
+  @ApiOperation({
+    summary: 'Đăng ký tài khoản mới với vai trò mặc định (user)',
+  })
+  @ApiSuccessResponse(LoginResponseDto, HttpStatus.CREATED)
+  @ApiConflictResponse({
+    description: 'Email đã được sử dụng',
+    type: HttpErrorResponseDto,
+  })
+  async register(@Body() registerDto: RegisterDto): Promise<LoginResponseDto> {
+    return this.authService.register(registerDto);
+  }
 
   @Public()
   @Post('login')
@@ -88,6 +108,45 @@ export class AuthController {
     return this.authService.logout(user.id, refreshTokenDto.refreshToken);
   }
 
+  @Post('logout-all')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Đăng xuất trên mọi thiết bị và thu hồi toàn bộ refresh token',
+  })
+  @ApiNoContentResponse({
+    description: 'Đã thu hồi toàn bộ phiên đăng nhập của người dùng',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Chưa xác thực hoặc access token không hợp lệ',
+    type: HttpErrorResponseDto,
+  })
+  async logoutAll(@CurrentUser() user: UserResponseDto): Promise<void> {
+    return this.authService.logoutAll(user.id);
+  }
+
+  @Patch('change-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Đổi mật khẩu cá nhân và thu hồi toàn bộ refresh token cũ',
+  })
+  @ApiNoContentResponse({ description: 'Đổi mật khẩu thành công' })
+  @ApiBadRequestResponse({
+    description: 'Mật khẩu hiện tại không chính xác',
+    type: HttpErrorResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Chưa xác thực hoặc access token không hợp lệ',
+    type: HttpErrorResponseDto,
+  })
+  async changePassword(
+    @CurrentUser() user: UserResponseDto,
+    @Body() changePasswordDto: ChangePasswordDto,
+  ): Promise<void> {
+    return this.authService.changePassword(user.id, changePasswordDto);
+  }
+
   @Get('me')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Lấy thông tin người dùng đang đăng nhập' })
@@ -102,5 +161,26 @@ export class AuthController {
   })
   getMe(@CurrentUser() user: UserResponseDto): UserResponseDto {
     return user;
+  }
+
+  @Patch('me')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Cập nhật thông tin cá nhân (tên và mô tả)',
+  })
+  @ApiSuccessResponse(UserResponseDto)
+  @ApiUnauthorizedResponse({
+    description: 'Chưa xác thực hoặc access token không hợp lệ',
+    type: HttpErrorResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Tài khoản đã bị vô hiệu hóa',
+    type: HttpErrorResponseDto,
+  })
+  async updateMe(
+    @CurrentUser() user: UserResponseDto,
+    @Body() updateProfileDto: UpdateProfileDto,
+  ): Promise<UserResponseDto> {
+    return this.authService.updateProfile(user.id, updateProfileDto);
   }
 }

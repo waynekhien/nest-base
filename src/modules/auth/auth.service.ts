@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { DataSource, type EntityManager, IsNull, Repository } from 'typeorm';
 import { JWT_TOKEN_TYPE } from '../../common/constant/auth.constant.js';
 import { ERROR_RESPONSE } from '../../common/constant/error-response.constant.js';
+import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { RefreshToken } from '../../common/entity/refresh-token.entity.js';
 import { User } from '../../common/entity/user.entity.js';
 import { ServerException } from '../../common/exception/server.exception.js';
@@ -19,9 +20,12 @@ import { verifyPassword } from '../../common/util/verify-password.util.js';
 import { verifyTokenHash } from '../../common/util/verify-token-hash.util.js';
 import type { EnvConfig } from '../../config/env.validation.js';
 import { UserService } from '../user/user.service.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginResponseDto } from './dto/login-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenResponseDto } from './dto/refresh-token-response.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 const MILLISECONDS_PER_SECOND = 1000;
 
@@ -46,6 +50,22 @@ export class AuthService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
   ) {}
+
+  async register(registerDto: RegisterDto): Promise<LoginResponseDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const savedUser = await this.userService.createRegisteredUser(
+        manager,
+        registerDto,
+      );
+      const tokens = await this.issueTokenPair(manager, savedUser);
+
+      return {
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        user: mapUserToResponseDto(savedUser),
+      };
+    });
+  }
 
   async login(loginDto: LoginDto): Promise<LoginResponseDto> {
     const user = await this.userService.findByEmailForAuth(loginDto.email);
@@ -136,6 +156,44 @@ export class AuthService {
       tokenRecord.revokedAt = new Date();
       await this.refreshTokenRepository.save(tokenRecord);
     }
+  }
+
+  async logoutAll(userId: string): Promise<void> {
+    await this.revokeAllUserTokens(userId);
+  }
+
+  async changePassword(
+    userId: string,
+    changePasswordDto: ChangePasswordDto,
+  ): Promise<void> {
+    const user = await this.userService.findByIdForAuth(userId);
+
+    if (!user) {
+      throw ServerException.fromErrorResponse(ERROR_RESPONSE.UNAUTHORIZED);
+    }
+
+    const isCurrentPasswordValid = await verifyPassword(
+      changePasswordDto.currentPassword,
+      user.password,
+    );
+
+    if (!isCurrentPasswordValid) {
+      throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.INVALID_CURRENT_PASSWORD,
+      );
+    }
+
+    await this.userService.updatePasswordAndRevokeTokens(
+      userId,
+      changePasswordDto.newPassword,
+    );
+  }
+
+  async updateProfile(
+    userId: string,
+    updateProfileDto: UpdateProfileDto,
+  ): Promise<UserResponseDto> {
+    return this.userService.updateOwnProfile(userId, updateProfileDto);
   }
 
   private async executeRefreshRotation(
