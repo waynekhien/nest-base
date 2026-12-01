@@ -47,11 +47,13 @@ export class CreateUserDto {
 
   @ApiPropertyOptional({
     example: 'Backend developer',
+    nullable: true,
+    type: String,
     description: 'Mô tả ngắn về người dùng',
   })
   @IsOptional()
   @IsString()
-  description?: string;
+  description?: string | null;
 
   @ApiPropertyOptional({
     example: true,

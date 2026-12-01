@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, type EntityManager, IsNull, Repository } from 'typeorm';
 import { ERROR_RESPONSE } from '../../common/constant/error-response.constant.js';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { PaginationResponseDto } from '../../common/dto/pagination-response.dto.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
+import { RefreshToken } from '../../common/entity/refresh-token.entity.js';
 import { User } from '../../common/entity/user.entity.js';
 import { ServerException } from '../../common/exception/server.exception.js';
 import { buildPaginationMetadata } from '../../common/util/build-pagination-metadata.util.js';
@@ -19,6 +20,8 @@ export class UserService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
   async create(createUserDto: CreateUserDto): Promise<UserResponseDto> {
@@ -31,7 +34,7 @@ export class UserService {
       isActive: createUserDto.isActive,
       password: await hashPassword(createUserDto.password),
     });
-    const savedUser = await this.saveUser(user);
+    const savedUser = await this.saveUser(this.userRepository.manager, user);
 
     return mapUserToResponseDto(savedUser);
   }
@@ -71,19 +74,22 @@ export class UserService {
     updateUserDto: UpdateUserDto,
   ): Promise<UserResponseDto> {
     const user = await this.findUserOrFail(id);
-    const { password: newPassword, ...otherFields } = updateUserDto;
 
-    if (otherFields.email && otherFields.email !== user.email) {
-      await this.assertEmailAvailable(otherFields.email);
+    if (
+      updateUserDto.email !== undefined &&
+      updateUserDto.email !== user.email
+    ) {
+      await this.assertEmailAvailable(updateUserDto.email);
     }
 
-    Object.assign(user, otherFields);
+    const shouldRevokeRefreshTokens =
+      updateUserDto.password !== undefined || updateUserDto.isActive === false;
 
-    if (newPassword) {
-      user.password = await hashPassword(newPassword);
-    }
+    await this.applyUserUpdates(user, updateUserDto);
 
-    const savedUser = await this.saveUser(user);
+    const savedUser = shouldRevokeRefreshTokens
+      ? await this.saveUserAndRevokeRefreshTokens(user)
+      : await this.saveUser(this.userRepository.manager, user);
 
     return mapUserToResponseDto(savedUser);
   }
@@ -116,9 +122,48 @@ export class UserService {
     return user;
   }
 
-  private async saveUser(user: User): Promise<User> {
+  private async applyUserUpdates(
+    user: User,
+    updateUserDto: UpdateUserDto,
+  ): Promise<void> {
+    if (updateUserDto.email !== undefined) {
+      user.email = updateUserDto.email;
+    }
+
+    if (updateUserDto.name !== undefined) {
+      user.name = updateUserDto.name;
+    }
+
+    if (updateUserDto.description !== undefined) {
+      user.description = updateUserDto.description;
+    }
+
+    if (updateUserDto.isActive !== undefined) {
+      user.isActive = updateUserDto.isActive;
+    }
+
+    if (updateUserDto.password !== undefined) {
+      user.password = await hashPassword(updateUserDto.password);
+    }
+  }
+
+  private async saveUserAndRevokeRefreshTokens(user: User): Promise<User> {
+    return this.dataSource.transaction(async (manager) => {
+      const savedUser = await this.saveUser(manager, user);
+
+      await manager.update(
+        RefreshToken,
+        { userId: savedUser.id, revokedAt: IsNull() },
+        { revokedAt: new Date() },
+      );
+
+      return savedUser;
+    });
+  }
+
+  private async saveUser(manager: EntityManager, user: User): Promise<User> {
     try {
-      return await this.userRepository.save(user);
+      return await manager.save(User, user);
     } catch (error: unknown) {
       if (isUniqueViolation(error)) {
         throw ServerException.fromErrorResponse(
