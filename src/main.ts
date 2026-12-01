@@ -14,14 +14,12 @@ async function bootstrap() {
   const configService = app.get(ConfigService<EnvConfig, true>);
 
   app.enableCors();
+  app.enableShutdownHooks();
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      transformOptions: {
-        enableImplicitConversion: true,
-      },
       exceptionFactory: (errors: ValidationError[]) =>
         ServerException.fromErrorResponse(
           ERROR_RESPONSE.REQUEST_PAYLOAD_VALIDATION_ERROR,
