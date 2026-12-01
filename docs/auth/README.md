@@ -28,9 +28,10 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 ### Phase 2 — Phân quyền RBAC động & Mở rộng Auth ([chi tiết](./phase-2.md))
 - [x] Tách bảng RBAC động (`roles`, `permissions`, `role_permissions`, `user_roles`) kèm migration và dữ liệu quyền/vai trò hệ thống mặc định
 - [x] Tạo `@Roles()`, `@RequirePermissions()` và `RbacGuard` toàn cục (nạp `roles.permissions` trực tiếp từ DB trong `JwtAccessStrategy`)
-- [x] Xây dựng `RoleModule` quản lý động `/roles` và `/roles/permissions` (bảo vệ system roles)
-- [x] Áp dụng phân quyền chi tiết cho `UserController`, chặn tự xóa chính mình, hỗ trợ gán `roleCodes` và bộ lọc `search`, `isActive`, `role` trên `GET /users`
-- [x] Bổ sung các endpoint Auth: `POST /auth/register`, `POST /auth/logout-all`, `PATCH /auth/change-password`, `PATCH /auth/me`
+- [x] Xây dựng `RoleModule` quản lý động `/admin/roles` và `/admin/roles/permissions` (bảo vệ system roles)
+- [x] Áp dụng phân quyền chi tiết cho `UserController`, chặn tự xóa chính mình, hỗ trợ gán `roleCodes` và bộ lọc `search`, `isActive`, `role` trên `GET /admin/users`
+- [x] Bổ sung các endpoint Auth dùng chung: `POST /auth/register`, `POST /auth/logout-all`, `PATCH /auth/change-password`, `PATCH /auth/me`
+- [x] Tách prefix định tuyến API thành `/admin/*` (`users`, `roles`), `/public/*` (`health` và các module public) và giữ `/auth/*` dùng chung qua `RouterModule`
 
 ### Phase 3 — Production Security Hardening & Observability ([chi tiết](./phase-3.md))
 - [ ] Tích hợp `helmet` security headers

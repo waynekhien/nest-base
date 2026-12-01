@@ -32,21 +32,22 @@ Xây dựng hệ thống phân quyền RBAC động chuẩn hóa (tách bảng `
 - [x] Tạo `RbacGuard` (`src/common/guard/rbac.guard.ts`) và đăng ký làm global `APP_GUARD` ngay sau `JwtAuthGuard` trong `src/app.module.ts`.
 - [x] Cập nhật `JwtAccessStrategy` load `relations: { roles: { permissions: true } }` trên mỗi request đã xác thực.
 
-### 3.3. Module quản lý vai trò & quyền (`RoleModule`)
+### 3.3. Module quản lý vai trò & quyền (`RoleModule` — prefix `/admin`)
 - [x] Xây dựng `src/modules/role/` (`role.module.ts`, `role.controller.ts`, `role.service.ts`, DTOs):
-  - `GET /roles/permissions` (`permissions.read`) — danh sách quyền hệ thống.
-  - `GET /roles`, `GET /roles/:id` (`roles.read`) — xem danh sách & chi tiết vai trò.
-  - `POST /roles` (`roles.create`) — tạo vai trò tùy chỉnh và gán danh sách `permissionCodes`.
-  - `PATCH /roles/:id` (`roles.update`) — cập nhật tên, mô tả và quyền cho vai trò (chặn sửa quyền của vai trò `admin` hệ thống).
-  - `DELETE /roles/:id` (`roles.delete`) — xóa vai trò tùy chỉnh (chặn xóa các vai trò `isSystem: true`).
+  - `GET /admin/roles/permissions` (`permissions.read`) — danh sách quyền hệ thống.
+  - `GET /admin/roles`, `GET /admin/roles/:id` (`roles.read`) — xem danh sách & chi tiết vai trò.
+  - `POST /admin/roles` (`roles.create`) — tạo vai trò tùy chỉnh và gán danh sách `permissionCodes`.
+  - `PATCH /admin/roles/:id` (`roles.update`) — cập nhật tên, mô tả và quyền cho vai trò (chặn sửa quyền của vai trò `admin` hệ thống).
+  - `DELETE /admin/roles/:id` (`roles.delete`) — xóa vai trò tùy chỉnh (chặn xóa các vai trò `isSystem: true`).
 
-### 3.4. Bảo vệ & mở rộng `UserModule`
+### 3.4. Bảo vệ & mở rộng `UserModule` (prefix `/admin`)
 - [x] Gắn `@RequirePermissions` chi tiết cho từng endpoint trong `UserController` (`users.create`, `users.read`, `users.update`, `users.delete`) và cập nhật Swagger (`401`/`403`).
-- [x] Chặn người dùng tự xóa tài khoản của chính mình ở `DELETE /users/:id` (`400 cannot_delete_self`).
+- [x] Chặn người dùng tự xóa tài khoản của chính mình ở `DELETE /admin/users/:id` (`400 cannot_delete_self`).
 - [x] Bổ sung `roleCodes` vào `CreateUserDto`/`UpdateUserDto` (mặc định `['user']` khi tạo mới).
 - [x] Tạo `FindUsersQueryDto` hỗ trợ `search` (escape wildcard `ILIKE`), `isActive` (`'true'`/`'false'` tường minh) và `role` (giữ đầy đủ danh sách vai trò của user đa vai trò).
 
-### 3.5. Mở rộng `AuthModule`
+### 3.5. Mở rộng `AuthModule` & phân tách prefix `/admin` – `/public`
+- [x] Cấu hình `RouterModule` trong `src/app.module.ts` kèm hằng số `API_ROUTE_PREFIX` (`src/common/constant/route-prefix.constant.ts`): `/admin/*` (`users`, `roles`), `/public/*` (`health` và các module public), còn `/auth/*` giữ dùng chung.
 - [x] `POST /auth/register` (`@Public()`, `201 Created`): tạo user mới với vai trò mặc định `user` và trả `LoginResponseDto` trong cùng transaction.
 - [x] `POST /auth/logout-all` (`204 No Content`): thu hồi toàn bộ refresh token đang hoạt động của user hiện tại.
 - [x] `PATCH /auth/change-password` (`204 No Content`): xác thực mật khẩu hiện tại, cập nhật mật khẩu mới và thu hồi toàn bộ refresh token cũ trong cùng transaction.

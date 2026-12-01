@@ -31,5 +31,5 @@
 ## 3. Tiêu chí kiểm chứng (Verification)
 
 - [ ] `docker build` build image thành công không lỗi.
-- [ ] Container khởi chạy kết nối PostgreSQL, chạy được migration và phản hồi `200 OK` tại `GET /health`.
+- [ ] Container khởi chạy kết nối PostgreSQL, chạy được migration và phản hồi `200 OK` tại `GET /public/health`.
 - [ ] Toàn bộ hướng dẫn và lệnh trong `README.md` khớp chính xác với `package.json`, `.env.example` và cấu trúc thư mục thực tế.

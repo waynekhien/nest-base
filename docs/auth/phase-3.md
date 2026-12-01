@@ -13,7 +13,7 @@ Tăng cường bảo mật tầng HTTP (chống brute-force đăng nhập, cấu
 
 ## 2. Điểm cần chốt trước khi triển khai
 
-- [ ] **API Prefix / Versioning:** Giữ nguyên route gốc (`/auth`, `/users`, `/health`) hay dùng global prefix `/api/v1` (loại trừ `/health`)?
+- [ ] **API Prefix / Versioning:** Giữ nguyên cấu trúc `/admin/*`, `/public/*` hay thêm global prefix `/api/v1`?
 - [ ] **Structured Logging:** Dùng `nestjs-pino` (JSON structured logs chuẩn production) hay giữ NestJS `Logger` mặc định kèm middleware `X-Request-Id` để nhẹ dependency?
 - [ ] **Cơ chế dọn Refresh Token hết hạn:** Dùng cron job tự động trong app (`@nestjs/schedule`) hay CLI script chạy bằng cron ngoài/Docker job?
 
@@ -30,7 +30,7 @@ Tăng cường bảo mật tầng HTTP (chống brute-force đăng nhập, cấu
 - [ ] Cài đặt `@nestjs/throttler`.
 - [ ] Thêm `THROTTLE_TTL_MS`, `THROTTLE_LIMIT` vào `src/config/env.validation.ts` và `.env.example`.
 - [ ] Đăng ký `ThrottlerModule.forRootAsync(...)` và global `ThrottlerGuard` trong `src/app.module.ts`.
-- [ ] Áp dụng ngưỡng chặt hơn bằng `@Throttle(...)` trên `POST /auth/login`, `POST /auth/register`, `POST /auth/refresh` và `@SkipThrottle()` trên `GET /health`.
+- [ ] Áp dụng ngưỡng chặt hơn bằng `@Throttle(...)` trên `POST /auth/login`, `POST /auth/register`, `POST /auth/refresh` và `@SkipThrottle()` trên `GET /public/health`.
 
 ### 3.3. Kiểm soát Swagger theo môi trường
 - [ ] Thêm biến `SWAGGER_ENABLED` vào `src/config/env.validation.ts` và `.env.example`.
