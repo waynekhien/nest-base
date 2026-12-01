@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
   IsBoolean,
   IsEmail,
   IsNotEmpty,
@@ -15,6 +18,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '../../../common/constant/user.constant.js';
+import { normalizeStringArray } from '../../../common/util/normalize-string-array.util.js';
 
 export class CreateUserDto {
   @ApiProperty({
@@ -29,6 +33,9 @@ export class CreateUserDto {
   email: string;
 
   @ApiProperty({ example: 'Khien Nguyen', description: 'Tên hiển thị' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(NAME_MAX_LENGTH)
@@ -63,4 +70,18 @@ export class CreateUserDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    example: ['user'],
+    type: [String],
+    description:
+      'Danh sách mã vai trò gán cho người dùng (mặc định ["user"] nếu bỏ trống)',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => normalizeStringArray(value))
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayUnique()
+  @IsString({ each: true })
+  roleCodes?: string[];
 }

@@ -2,18 +2,32 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, type EntityManager, IsNull, Repository } from 'typeorm';
 import { ERROR_RESPONSE } from '../../common/constant/error-response.constant.js';
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { PaginationResponseDto } from '../../common/dto/pagination-response.dto.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { RefreshToken } from '../../common/entity/refresh-token.entity.js';
 import { User } from '../../common/entity/user.entity.js';
 import { ServerException } from '../../common/exception/server.exception.js';
 import { buildPaginationMetadata } from '../../common/util/build-pagination-metadata.util.js';
+import { escapeLikePattern } from '../../common/util/escape-like-pattern.util.js';
 import { hashPassword } from '../../common/util/hash-password.util.js';
 import { isUniqueViolation } from '../../common/util/is-unique-violation.util.js';
 import { mapUserToResponseDto } from '../../common/util/map-user-to-response.util.js';
+import { RoleService } from '../role/role.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
+import { FindUsersQueryDto } from './dto/find-users-query.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+
+export interface RegisterUserInput {
+  email: string;
+  name: string;
+  password: string;
+  description?: string | null;
+}
+
+export interface UpdateOwnProfileInput {
+  name?: string;
+  description?: string | null;
+}
 
 @Injectable()
 export class UserService {
@@ -22,32 +36,84 @@ export class UserService {
     private readonly userRepository: Repository<User>,
     @InjectDataSource()
     private readonly dataSource: DataSource,
+    private readonly roleService: RoleService,
   ) {}
 
   async create(createUserDto: CreateUserDto): Promise<UserResponseDto> {
     await this.assertEmailAvailable(createUserDto.email);
 
+    const roles = createUserDto.roleCodes?.length
+      ? await this.roleService.resolveRolesByCodes(createUserDto.roleCodes)
+      : [await this.roleService.getDefaultUserRole()];
+
     const user = this.userRepository.create({
       email: createUserDto.email,
       name: createUserDto.name,
-      description: createUserDto.description,
+      description: createUserDto.description ?? null,
       isActive: createUserDto.isActive,
       password: await hashPassword(createUserDto.password),
+      roles,
     });
     const savedUser = await this.saveUser(this.userRepository.manager, user);
 
     return mapUserToResponseDto(savedUser);
   }
 
-  async findAll(
-    paginationQuery: PaginationQueryDto,
-  ): Promise<PaginationResponseDto<UserResponseDto>> {
-    const { page, pageSize } = paginationQuery;
-    const [users, total] = await this.userRepository.findAndCount({
-      order: { createdAt: 'DESC', id: 'ASC' },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+  async createRegisteredUser(
+    manager: EntityManager,
+    input: RegisterUserInput,
+  ): Promise<User> {
+    await this.assertEmailAvailable(input.email);
+
+    const defaultRole = await this.roleService.getDefaultUserRole();
+    const user = manager.create(User, {
+      email: input.email,
+      name: input.name,
+      description: input.description ?? null,
+      isActive: true,
+      password: await hashPassword(input.password),
+      roles: [defaultRole],
     });
+
+    return this.saveUser(manager, user);
+  }
+
+  async findAll(
+    query: FindUsersQueryDto,
+  ): Promise<PaginationResponseDto<UserResponseDto>> {
+    const { page, pageSize, search, isActive, role } = query;
+    const queryBuilder = this.userRepository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.roles', 'role')
+      .leftJoinAndSelect('role.permissions', 'permission');
+
+    if (search) {
+      const escapedSearch = `%${escapeLikePattern(search)}%`;
+      queryBuilder.andWhere(
+        "(user.email ILIKE :search ESCAPE '\\' OR user.name ILIKE :search ESCAPE '\\')",
+        { search: escapedSearch },
+      );
+    }
+
+    if (isActive !== undefined) {
+      queryBuilder.andWhere('user.isActive = :isActive', { isActive });
+    }
+
+    if (role) {
+      queryBuilder.innerJoin(
+        'user.roles',
+        'filterRole',
+        'filterRole.code = :roleCode',
+        { roleCode: role },
+      );
+    }
+
+    const [users, total] = await queryBuilder
+      .orderBy('user.createdAt', 'DESC')
+      .addOrderBy('user.id', 'ASC')
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
+      .getManyAndCount();
 
     return {
       data: users.map(mapUserToResponseDto),
@@ -65,7 +131,17 @@ export class UserService {
     return this.userRepository
       .createQueryBuilder('user')
       .addSelect('user.password')
+      .leftJoinAndSelect('user.roles', 'role')
+      .leftJoinAndSelect('role.permissions', 'permission')
       .where('user.email = :email', { email })
+      .getOne();
+  }
+
+  async findByIdForAuth(id: string): Promise<User | null> {
+    return this.userRepository
+      .createQueryBuilder('user')
+      .addSelect('user.password')
+      .where('user.id = :id', { id })
       .getOne();
   }
 
@@ -94,7 +170,57 @@ export class UserService {
     return mapUserToResponseDto(savedUser);
   }
 
-  async remove(id: string): Promise<void> {
+  async updateOwnProfile(
+    id: string,
+    input: UpdateOwnProfileInput,
+  ): Promise<UserResponseDto> {
+    const user = await this.findUserOrFail(id);
+
+    if (input.name !== undefined) {
+      user.name = input.name;
+    }
+
+    if (input.description !== undefined) {
+      user.description = input.description;
+    }
+
+    const savedUser = await this.saveUser(this.userRepository.manager, user);
+
+    return mapUserToResponseDto(savedUser);
+  }
+
+  async updatePasswordAndRevokeTokens(
+    id: string,
+    newPassword: string,
+  ): Promise<void> {
+    const hashedPassword = await hashPassword(newPassword);
+
+    await this.dataSource.transaction(async (manager) => {
+      const updateResult = await manager.update(
+        User,
+        { id },
+        { password: hashedPassword },
+      );
+
+      if (!updateResult.affected) {
+        throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_NOT_FOUND);
+      }
+
+      await manager.update(
+        RefreshToken,
+        { userId: id, revokedAt: IsNull() },
+        { revokedAt: new Date() },
+      );
+    });
+  }
+
+  async remove(id: string, currentUserId: string): Promise<void> {
+    if (id === currentUserId) {
+      throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.CANNOT_DELETE_SELF,
+      );
+    }
+
     const deleteResult = await this.userRepository.delete(id);
 
     if (!deleteResult.affected) {
@@ -113,7 +239,10 @@ export class UserService {
   }
 
   private async findUserOrFail(id: string): Promise<User> {
-    const user = await this.userRepository.findOne({ where: { id } });
+    const user = await this.userRepository.findOne({
+      where: { id },
+      relations: { roles: { permissions: true } },
+    });
 
     if (!user) {
       throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_NOT_FOUND);
@@ -144,6 +273,12 @@ export class UserService {
 
     if (updateUserDto.password !== undefined) {
       user.password = await hashPassword(updateUserDto.password);
+    }
+
+    if (updateUserDto.roleCodes !== undefined) {
+      user.roles = await this.roleService.resolveRolesByCodes(
+        updateUserDto.roleCodes,
+      );
     }
   }
 
