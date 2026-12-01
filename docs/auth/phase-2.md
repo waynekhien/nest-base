@@ -1,55 +1,63 @@
-# Phase 2 — Phân quyền RBAC & Mở rộng Auth
+# Phase 2 — Phân quyền RBAC động & Mở rộng Auth
 
-- **Trạng thái:** `[ ]` Chưa thực hiện
+- **Trạng thái:** `[x]` Đã hoàn thành
 - **Quay lại:** [File tổng tiến độ](./README.md)
 
 ---
 
 ## 1. Mục tiêu
 
-Bổ sung cơ chế phân quyền theo vai trò (RBAC) để ngăn người dùng thường truy cập API quản trị `/users`, đồng thời hoàn thiện các endpoint xác thực và quản lý tài khoản cá nhân phổ biến của một ứng dụng backend chuẩn.
+Xây dựng hệ thống phân quyền RBAC động chuẩn hóa (tách bảng `roles` và `permissions` qua bảng nối `role_permissions` và `user_roles`), cung cấp API quản lý vai trò/quyền, áp dụng phân quyền chi tiết cho `UserController` kèm bộ lọc tìm kiếm, và hoàn thiện các endpoint xác thực & quản lý tài khoản cá nhân.
 
 ---
 
-## 2. Điểm cần chốt trước khi triển khai
+## 2. Quyết định thiết kế đã chốt
 
-- [ ] **Đăng ký công khai (`POST /auth/register`):** Có mở cho người dùng tự đăng ký không, hay chỉ tạo tài khoản qua Admin?
-- [ ] **Mô hình phân quyền:** Dùng cột enum `role` (`ADMIN`, `USER`) trực tiếp trên bảng `users` hay tách bảng `roles`/`permissions` động?
-- [ ] **Filter/Search cho `GET /users`:** Có gộp luôn tính năng tìm kiếm theo `email`/`name` và lọc theo `isActive`/`role` vào Phase 2 không?
-
----
-
-## 3. Checklist đầu việc dự kiến
-
-### 3.1. Vai trò người dùng (`UserRole`) & Migration
-- [ ] Tạo `src/common/enum/user-role.enum.ts` định nghĩa `UserRole` (`ADMIN = 'admin'`, `USER = 'user'`).
-- [ ] Thêm cột `role` (`enum`, mặc định `UserRole.USER`) vào `src/common/entity/user.entity.ts`.
-- [ ] Tạo migration mới thêm enum type và cột `role` cho bảng `users`.
-- [ ] Cập nhật `UserResponseDto`, `mapUserToResponseDto`, `CreateUserDto` (tuỳ chọn `role`, mặc định `USER`), `JwtAccessPayload` và `isJwtAccessPayload`.
-
-### 3.2. RBAC Guard & Decorator
-- [ ] Tạo `src/common/decorator/roles.decorator.ts` (`@Roles(...roles: UserRole[])` với `ROLES_KEY`).
-- [ ] Tạo `src/common/guard/roles.guard.ts` đọc metadata `ROLES_KEY`, so khớp `request.user.role` và throw `ServerException.fromErrorResponse(ERROR_RESPONSE.RESOURCE_FORBIDDEN)` khi không đủ quyền.
-- [ ] Đăng ký `RolesGuard` làm `APP_GUARD` trong `src/app.module.ts` ngay sau `JwtAuthGuard`.
-
-### 3.3. Bảo vệ `UserController`
-- [ ] Gắn `@Roles(UserRole.ADMIN)` ở class level của `src/modules/user/user.controller.ts`.
-- [ ] Bổ sung `@ApiUnauthorizedResponse` và `@ApiForbiddenResponse` cho tài liệu Swagger của `/users`.
-- [ ] Chặn admin tự xóa chính mình ở `DELETE /users/:id` (truyền `@CurrentUser()` để kiểm tra, trả lỗi nghiệp vụ tường minh).
-- [ ] (Tuỳ chọn) Tạo `src/modules/user/dto/find-users-query.dto.ts` kế thừa `PaginationQueryDto` hỗ trợ `search`, `isActive`, `role`.
-
-### 3.4. Mở rộng các endpoint Auth
-- [ ] `POST /auth/register` (`@Public()`, nếu chốt mở đăng ký công khai): tạo `RegisterDto` (chỉ nhận `email`, `name`, `password`, `description?`), luôn gán `role: UserRole.USER` và `isActive: true`.
-- [ ] `POST /auth/logout-all`: đăng xuất khỏi toàn bộ thiết bị (thu hồi mọi refresh token đang hoạt động của user hiện tại), trả `204 No Content`.
-- [ ] `PATCH /auth/change-password`: tạo `ChangePasswordDto` (`currentPassword`, `newPassword`), xác thực mật khẩu hiện tại, cập nhật mật khẩu mới và thu hồi toàn bộ refresh token cũ trong cùng transaction.
-- [ ] `PATCH /auth/me`: tạo `UpdateProfileDto` (chỉ cho sửa `name`, `description`), không cho tự sửa `role` hay `isActive`.
+- [x] **Đăng ký công khai (`POST /auth/register`):** Mở public, luôn gán vai trò mặc định `user` và trả cặp `accessToken`/`refreshToken` + `user`.
+- [x] **Mô hình phân quyền:** RBAC động tách bảng `roles` & `permissions` (`ManyToMany` qua `user_roles` và `role_permissions`), nạp quyền trực tiếp từ DB trong `JwtAccessStrategy` nên thay đổi quyền có hiệu lực ngay lập tức không cần chờ access token hết hạn.
+- [x] **Bộ lọc `GET /users`:** Hỗ trợ `search` (email/name), `isActive` và `role` trên `FindUsersQueryDto`.
 
 ---
 
-## 4. Tiêu chí kiểm chứng (Verification)
+## 3. Checklist đầu việc & tác dụng
 
-- [ ] `yarn lint` (`0 warnings, 0 errors`), `yarn tsc --noEmit` (`0 errors`), `yarn build` thành công.
-- [ ] `yarn migration:run` và `migration:generate --check` khớp 100% schema sau khi thêm cột `role`.
-- [ ] Tài khoản `USER` thường gọi `GET /users` bị trả `403 resource_forbidden`, nhưng gọi `GET /auth/me`, `PATCH /auth/me`, `PATCH /auth/change-password`, `POST /auth/logout-all` thành công.
-- [ ] Tài khoản `ADMIN` gọi CRUD `/users` thành công và bị chặn khi cố tự xóa chính mình.
-- [ ] Sau `PATCH /auth/change-password` hoặc `POST /auth/logout-all`, toàn bộ refresh token cũ trả `401 invalid_refresh_token`.
+### 3.1. Mô hình dữ liệu RBAC động & Migration
+- [x] Tạo `src/common/constant/rbac.constant.ts`, `src/common/enum/permission-code.enum.ts` và bổ sung mã lỗi RBAC/Auth vào `server-exception-type.enum.ts` & `error-response.constant.ts`.
+- [x] Tạo entity `Permission` (`permissions`), `Role` (`roles` ↔ `role_permissions`) và cập nhật `User` (`users` ↔ `user_roles`).
+- [x] Tạo migration `src/database/migrations/1796132208914-add-rbac-roles-and-permissions.ts` tạo 4 bảng RBAC, khởi tạo 9 quyền hệ thống (`users.*`, `roles.*`, `permissions.read`), 2 vai trò hệ thống (`admin`, `user`), gán toàn bộ quyền cho `admin` và tự động backfill vai trò `user` cho các tài khoản có sẵn.
+- [x] Cập nhật `UserResponseDto` và `mapUserToResponseDto` trả thêm `roles: string[]` và `permissions: string[]`.
+
+### 3.2. RBAC Decorators, Guard & Strategy
+- [x] Tạo `@Roles(...roles)` (`src/common/decorator/roles.decorator.ts`) và `@RequirePermissions(...permissions)` (`src/common/decorator/permissions.decorator.ts`).
+- [x] Tạo `RbacGuard` (`src/common/guard/rbac.guard.ts`) và đăng ký làm global `APP_GUARD` ngay sau `JwtAuthGuard` trong `src/app.module.ts`.
+- [x] Cập nhật `JwtAccessStrategy` load `relations: { roles: { permissions: true } }` trên mỗi request đã xác thực.
+
+### 3.3. Module quản lý vai trò & quyền (`RoleModule`)
+- [x] Xây dựng `src/modules/role/` (`role.module.ts`, `role.controller.ts`, `role.service.ts`, DTOs):
+  - `GET /roles/permissions` (`permissions.read`) — danh sách quyền hệ thống.
+  - `GET /roles`, `GET /roles/:id` (`roles.read`) — xem danh sách & chi tiết vai trò.
+  - `POST /roles` (`roles.create`) — tạo vai trò tùy chỉnh và gán danh sách `permissionCodes`.
+  - `PATCH /roles/:id` (`roles.update`) — cập nhật tên, mô tả và quyền cho vai trò (chặn sửa quyền của vai trò `admin` hệ thống).
+  - `DELETE /roles/:id` (`roles.delete`) — xóa vai trò tùy chỉnh (chặn xóa các vai trò `isSystem: true`).
+
+### 3.4. Bảo vệ & mở rộng `UserModule`
+- [x] Gắn `@RequirePermissions` chi tiết cho từng endpoint trong `UserController` (`users.create`, `users.read`, `users.update`, `users.delete`) và cập nhật Swagger (`401`/`403`).
+- [x] Chặn người dùng tự xóa tài khoản của chính mình ở `DELETE /users/:id` (`400 cannot_delete_self`).
+- [x] Bổ sung `roleCodes` vào `CreateUserDto`/`UpdateUserDto` (mặc định `['user']` khi tạo mới).
+- [x] Tạo `FindUsersQueryDto` hỗ trợ `search` (escape wildcard `ILIKE`), `isActive` (`'true'`/`'false'` tường minh) và `role` (giữ đầy đủ danh sách vai trò của user đa vai trò).
+
+### 3.5. Mở rộng `AuthModule`
+- [x] `POST /auth/register` (`@Public()`, `201 Created`): tạo user mới với vai trò mặc định `user` và trả `LoginResponseDto` trong cùng transaction.
+- [x] `POST /auth/logout-all` (`204 No Content`): thu hồi toàn bộ refresh token đang hoạt động của user hiện tại.
+- [x] `PATCH /auth/change-password` (`204 No Content`): xác thực mật khẩu hiện tại, cập nhật mật khẩu mới và thu hồi toàn bộ refresh token cũ trong cùng transaction.
+- [x] `PATCH /auth/me` (`200 OK`): cho phép user tự cập nhật `name` và `description` (hỗ trợ `null`).
+
+---
+
+## 4. Kết quả kiểm chứng
+
+- [x] `yarn lint` (`oxlint --type-aware`): `0 warnings, 0 errors` (87 files)
+- [x] `yarn tsc --noEmit`: `0 errors`
+- [x] `yarn build`: thành công
+- [x] Migration `1796132208914-add-rbac-roles-and-permissions`: `run` → `--check` (`No changes in database schema were found`) → `revert` → backfill user cũ + `run` lại thành công
+- [x] HTTP runtime end-to-end (10 kịch bản): `register` + chống leo thang quyền (`422`), duplicate (`409`), chặn `user` thường (`403`), `PATCH /auth/me`, `PATCH /auth/change-password` + revoke token, `POST /auth/logout-all`, RBAC động có hiệu lực ngay không cần login lại, bảo vệ system role (`400`), bộ lọc `GET /users` (`search`, `isActive`, `role`), chặn tự xóa chính mình (`400`)
