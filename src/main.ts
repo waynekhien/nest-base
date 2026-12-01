@@ -3,17 +3,42 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { ValidationError } from 'class-validator';
+import helmet from 'helmet';
 import { AppModule } from './app.module.js';
+import { PRODUCTION_ENVIRONMENT } from './common/constant/environment.constant.js';
 import { ERROR_RESPONSE } from './common/constant/error-response.constant.js';
+import {
+  API_GLOBAL_PREFIX,
+  SWAGGER_DOCS_PATH,
+} from './common/constant/route-prefix.constant.js';
 import { ServerException } from './common/exception/server.exception.js';
 import { formatValidationErrors } from './common/util/format-validation-errors.util.js';
+import { parseCorsOrigins } from './common/util/parse-cors-origins.util.js';
 import type { EnvConfig } from './config/env.validation.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService<EnvConfig, true>);
 
-  app.enableCors();
+  const nodeEnv = configService.get('NODE_ENV', { infer: true });
+  const configuredSwaggerEnabled = configService.get('SWAGGER_ENABLED', {
+    infer: true,
+  });
+  const isSwaggerEnabled =
+    configuredSwaggerEnabled ?? nodeEnv !== PRODUCTION_ENVIRONMENT;
+
+  const corsOrigins = configService.get('CORS_ORIGINS', { infer: true });
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: isSwaggerEnabled ? false : undefined,
+    }),
+  );
+  app.enableCors({
+    origin: parseCorsOrigins(corsOrigins),
+    credentials: true,
+  });
+  app.setGlobalPrefix(API_GLOBAL_PREFIX);
   app.enableShutdownHooks();
   app.useGlobalPipes(
     new ValidationPipe({
@@ -28,25 +53,34 @@ async function bootstrap() {
     }),
   );
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Nest Base API')
-    .setDescription('Tài liệu API cho dự án NestJS Base')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
+  if (isSwaggerEnabled) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Nest Base API')
+      .setDescription('Tài liệu API cho dự án NestJS Base')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document, {
-    swaggerOptions: {
-      persistAuthorization: true,
-    },
-  });
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup(SWAGGER_DOCS_PATH, app, document, {
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+    });
+  }
 
   const port = configService.get('PORT', { infer: true });
   await app.listen(port);
 
   const logger = new Logger('Bootstrap');
-  logger.log(`Server is running on http://localhost:${port}`);
-  logger.log(`Swagger UI is available at http://localhost:${port}/api/docs`);
+  logger.log(
+    `Server is running on http://localhost:${port}/${API_GLOBAL_PREFIX}`,
+  );
+
+  if (isSwaggerEnabled) {
+    logger.log(
+      `Swagger UI is available at http://localhost:${port}/${SWAGGER_DOCS_PATH}`,
+    );
+  }
 }
 await bootstrap();

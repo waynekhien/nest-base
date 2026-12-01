@@ -16,8 +16,15 @@ import {
   ApiNoContentResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import {
+  AUTH_LOGIN_THROTTLE,
+  AUTH_REFRESH_THROTTLE,
+  AUTH_REGISTER_THROTTLE,
+} from '../../common/constant/security.constant.js';
 import { ApiSuccessResponse } from '../../common/decorator/api-success-response.decorator.js';
 import { CurrentRefreshToken } from '../../common/decorator/current-refresh-token.decorator.js';
 import { CurrentUser } from '../../common/decorator/current-user.decorator.js';
@@ -41,6 +48,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
+  @Throttle({ default: AUTH_REGISTER_THROTTLE })
   @Post('register')
   @ApiOperation({
     summary: 'Đăng ký tài khoản mới với vai trò mặc định (user)',
@@ -50,11 +58,16 @@ export class AuthController {
     description: 'Email đã được sử dụng',
     type: HttpErrorResponseDto,
   })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu trong thời gian ngắn',
+    type: HttpErrorResponseDto,
+  })
   async register(@Body() registerDto: RegisterDto): Promise<LoginResponseDto> {
     return this.authService.register(registerDto);
   }
 
   @Public()
+  @Throttle({ default: AUTH_LOGIN_THROTTLE })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Đăng nhập bằng email và mật khẩu' })
@@ -67,11 +80,16 @@ export class AuthController {
     description: 'Tài khoản đã bị vô hiệu hóa',
     type: HttpErrorResponseDto,
   })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu đăng nhập trong thời gian ngắn',
+    type: HttpErrorResponseDto,
+  })
   async login(@Body() loginDto: LoginDto): Promise<LoginResponseDto> {
     return this.authService.login(loginDto);
   }
 
   @Public()
+  @Throttle({ default: AUTH_REFRESH_THROTTLE })
   @UseGuards(JwtRefreshGuard)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
@@ -83,6 +101,10 @@ export class AuthController {
   })
   @ApiForbiddenResponse({
     description: 'Tài khoản đã bị vô hiệu hóa',
+    type: HttpErrorResponseDto,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu làm mới token trong thời gian ngắn',
     type: HttpErrorResponseDto,
   })
   async refresh(

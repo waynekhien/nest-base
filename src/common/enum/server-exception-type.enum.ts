@@ -4,6 +4,7 @@ export enum ServerExceptionType {
   UNAUTHORIZED = 'unauthorized',
   RESOURCE_FORBIDDEN = 'resource_forbidden',
   RESOURCE_NOT_FOUND = 'resource_not_found',
+  TOO_MANY_REQUESTS = 'too_many_requests',
   SERVICE_UNAVAILABLE = 'service_unavailable',
   REQUEST_PAYLOAD_VALIDATION_ERROR = 'request_payload_validation_error',
   INVALID_CREDENTIALS = 'invalid_credentials',

@@ -34,6 +34,11 @@ export const ERROR_RESPONSE = {
     errorCode: ServerExceptionType.RESOURCE_NOT_FOUND,
     message: 'Resource not found',
   },
+  TOO_MANY_REQUESTS: {
+    statusCode: HttpStatus.TOO_MANY_REQUESTS,
+    errorCode: ServerExceptionType.TOO_MANY_REQUESTS,
+    message: 'Too many requests, please try again later',
+  },
   SERVICE_UNAVAILABLE: {
     statusCode: HttpStatus.SERVICE_UNAVAILABLE,
     errorCode: ServerExceptionType.SERVICE_UNAVAILABLE,

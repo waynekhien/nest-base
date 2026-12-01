@@ -6,6 +6,11 @@ import {
   JWT_EXPIRES_IN_PATTERN,
   JWT_SECRET_MIN_LENGTH,
 } from '../common/constant/auth.constant.js';
+import {
+  CORS_WILDCARD,
+  DEFAULT_THROTTLE_LIMIT,
+  DEFAULT_THROTTLE_TTL_MS,
+} from '../common/constant/security.constant.js';
 
 const DEFAULT_ENV_FILE_NAME = '.env';
 
@@ -48,6 +53,19 @@ export const envSchema = z.object({
     message:
       'JWT_REFRESH_EXPIRES_IN must be a valid duration string (e.g. "7d", "30d")',
   }),
+
+  CORS_ORIGINS: z.string().trim().default(CORS_WILDCARD),
+  SWAGGER_ENABLED: booleanFromEnv.optional(),
+  THROTTLE_TTL_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(DEFAULT_THROTTLE_TTL_MS),
+  THROTTLE_LIMIT: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(DEFAULT_THROTTLE_LIMIT),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
