@@ -15,7 +15,10 @@ import {
   LessThan,
   Repository,
 } from 'typeorm';
-import { JWT_TOKEN_TYPE } from '../../common/constant/auth.constant.js';
+import {
+  DUMMY_BCRYPT_HASH,
+  JWT_TOKEN_TYPE,
+} from '../../common/constant/auth.constant.js';
 import { ERROR_RESPONSE } from '../../common/constant/error-response.constant.js';
 import { REFRESH_TOKEN_CLEANUP_CRON } from '../../common/constant/security.constant.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
@@ -85,6 +88,7 @@ export class AuthService {
     const user = await this.userService.findByEmailForAuth(loginDto.email);
 
     if (!user) {
+      await verifyPassword(loginDto.password, DUMMY_BCRYPT_HASH);
       throw ServerException.fromErrorResponse(
         ERROR_RESPONSE.INVALID_CREDENTIALS,
       );
@@ -166,10 +170,10 @@ export class AuthService {
       );
     }
 
-    if (tokenRecord.revokedAt === null) {
-      tokenRecord.revokedAt = new Date();
-      await this.refreshTokenRepository.save(tokenRecord);
-    }
+    await this.refreshTokenRepository.update(
+      { id: tokenRecord.id, userId, revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
   }
 
   async logoutAll(userId: string): Promise<void> {
@@ -194,6 +198,12 @@ export class AuthService {
     if (!isCurrentPasswordValid) {
       throw ServerException.fromErrorResponse(
         ERROR_RESPONSE.INVALID_CURRENT_PASSWORD,
+      );
+    }
+
+    if (changePasswordDto.newPassword === changePasswordDto.currentPassword) {
+      throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.PASSWORD_UNCHANGED,
       );
     }
 
@@ -260,6 +270,8 @@ export class AuthService {
       }
 
       if (!user.isActive) {
+        tokenRecord.revokedAt = new Date();
+        await manager.save(RefreshToken, tokenRecord);
         return { status: 'deactivated' };
       }
 

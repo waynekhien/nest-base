@@ -61,6 +61,11 @@ export const ERROR_RESPONSE = {
     errorCode: ServerExceptionType.INVALID_CURRENT_PASSWORD,
     message: 'Current password is incorrect',
   },
+  PASSWORD_UNCHANGED: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.PASSWORD_UNCHANGED,
+    message: 'New password must be different from current password',
+  },
   INVALID_REFRESH_TOKEN: {
     statusCode: HttpStatus.UNAUTHORIZED,
     errorCode: ServerExceptionType.INVALID_REFRESH_TOKEN,

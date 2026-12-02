@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
+  AUTH_CHANGE_PASSWORD_THROTTLE,
   AUTH_LOGIN_THROTTLE,
   AUTH_REFRESH_THROTTLE,
   AUTH_REGISTER_THROTTLE,
@@ -147,6 +148,7 @@ export class AuthController {
     return this.authService.logoutAll(user.id);
   }
 
+  @Throttle({ default: AUTH_CHANGE_PASSWORD_THROTTLE })
   @Patch('change-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()
@@ -155,11 +157,16 @@ export class AuthController {
   })
   @ApiNoContentResponse({ description: 'Đổi mật khẩu thành công' })
   @ApiBadRequestResponse({
-    description: 'Mật khẩu hiện tại không chính xác',
+    description:
+      'Mật khẩu hiện tại không chính xác hoặc mật khẩu mới trùng mật khẩu cũ',
     type: HttpErrorResponseDto,
   })
   @ApiUnauthorizedResponse({
     description: 'Chưa xác thực hoặc access token không hợp lệ',
+    type: HttpErrorResponseDto,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu đổi mật khẩu trong thời gian ngắn',
     type: HttpErrorResponseDto,
   })
   async changePassword(

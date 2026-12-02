@@ -1,6 +1,10 @@
 export const JWT_SECRET_MIN_LENGTH = 32;
 export const SHA256_HASH_LENGTH = 64;
 
+// Hash bcrypt giả (10 rounds) dùng để cân bằng thời gian phản hồi khi email không tồn tại lúc đăng nhập
+export const DUMMY_BCRYPT_HASH =
+  '$2b$10$V3.z1m0pv65KAaG/YHiyveTS7iiBpmXGq1W7w8RQTi5gCFsZOCglS';
+
 export const JWT_ACCESS_STRATEGY = 'jwt';
 export const JWT_REFRESH_STRATEGY = 'jwt-refresh';
 
