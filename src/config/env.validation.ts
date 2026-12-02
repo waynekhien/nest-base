@@ -35,38 +35,49 @@ export const databaseConnectionEnvSchema = z.object({
   DB_DATABASE: z.string().min(1),
 });
 
-export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']),
-  PORT: z.coerce.number().int().positive(),
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'production', 'test']),
+    PORT: z.coerce.number().int().positive(),
 
-  ...databaseConnectionEnvSchema.shape,
-  DB_SYNCHRONIZE: booleanFromEnv,
+    ...databaseConnectionEnvSchema.shape,
+    DB_SYNCHRONIZE: booleanFromEnv,
 
-  JWT_ACCESS_SECRET: z.string().min(JWT_SECRET_MIN_LENGTH),
-  JWT_ACCESS_EXPIRES_IN: z.string().trim().refine(isJwtExpiresInString, {
-    message:
-      'JWT_ACCESS_EXPIRES_IN must be a valid duration string (e.g. "15m", "1h", "1d")',
-  }),
+    JWT_ACCESS_SECRET: z.string().min(JWT_SECRET_MIN_LENGTH),
+    JWT_ACCESS_EXPIRES_IN: z.string().trim().refine(isJwtExpiresInString, {
+      message:
+        'JWT_ACCESS_EXPIRES_IN must be a valid duration string (e.g. "15m", "1h", "1d")',
+    }),
 
-  JWT_REFRESH_SECRET: z.string().min(JWT_SECRET_MIN_LENGTH),
-  JWT_REFRESH_EXPIRES_IN: z.string().trim().refine(isJwtExpiresInString, {
-    message:
-      'JWT_REFRESH_EXPIRES_IN must be a valid duration string (e.g. "7d", "30d")',
-  }),
+    JWT_REFRESH_SECRET: z.string().min(JWT_SECRET_MIN_LENGTH),
+    JWT_REFRESH_EXPIRES_IN: z.string().trim().refine(isJwtExpiresInString, {
+      message:
+        'JWT_REFRESH_EXPIRES_IN must be a valid duration string (e.g. "7d", "30d")',
+    }),
 
-  CORS_ORIGINS: z.string().trim().default(CORS_WILDCARD),
-  SWAGGER_ENABLED: booleanFromEnv.optional(),
-  THROTTLE_TTL_MS: z.coerce
-    .number()
-    .int()
-    .positive()
-    .default(DEFAULT_THROTTLE_TTL_MS),
-  THROTTLE_LIMIT: z.coerce
-    .number()
-    .int()
-    .positive()
-    .default(DEFAULT_THROTTLE_LIMIT),
-});
+    CORS_ORIGINS: z.string().trim().default(CORS_WILDCARD),
+    SWAGGER_ENABLED: booleanFromEnv.optional(),
+    THROTTLE_TTL_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(DEFAULT_THROTTLE_TTL_MS),
+    THROTTLE_LIMIT: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(DEFAULT_THROTTLE_LIMIT),
+    TRUST_PROXY: z.string().trim().default('false'),
+  })
+  .superRefine((data, context) => {
+    if (data.JWT_ACCESS_SECRET === data.JWT_REFRESH_SECRET) {
+      context.addIssue({
+        code: 'custom',
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'JWT_REFRESH_SECRET must be different from JWT_ACCESS_SECRET',
+      });
+    }
+  });
 
 export type EnvConfig = z.infer<typeof envSchema>;
 export type DatabaseConnectionEnvConfig = z.infer<

@@ -1,6 +1,7 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { ValidationError } from 'class-validator';
 import helmet from 'helmet';
@@ -14,10 +15,11 @@ import {
 import { ServerException } from './common/exception/server.exception.js';
 import { formatValidationErrors } from './common/util/format-validation-errors.util.js';
 import { parseCorsOrigins } from './common/util/parse-cors-origins.util.js';
+import { parseTrustProxy } from './common/util/parse-trust-proxy.util.js';
 import type { EnvConfig } from './config/env.validation.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService<EnvConfig, true>);
 
   const nodeEnv = configService.get('NODE_ENV', { infer: true });
@@ -28,6 +30,9 @@ async function bootstrap() {
     configuredSwaggerEnabled ?? nodeEnv !== PRODUCTION_ENVIRONMENT;
 
   const corsOrigins = configService.get('CORS_ORIGINS', { infer: true });
+  const trustProxy = configService.get('TRUST_PROXY', { infer: true });
+
+  app.set('trust proxy', parseTrustProxy(trustProxy));
 
   app.use(
     helmet({
