@@ -26,6 +26,7 @@ export class RefreshToken {
   @Column({ type: 'varchar', length: SHA256_HASH_LENGTH })
   tokenHash: string;
 
+  @Index()
   @Column({ type: 'timestamptz' })
   expiresAt: Date;
 
