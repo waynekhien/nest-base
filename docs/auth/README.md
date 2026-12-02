@@ -12,6 +12,9 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] [Phase 2 — Phân quyền RBAC động & Mở rộng Auth](./phase-2.md)
 - [x] [Phase 3 — Production Security Hardening & Observability](./phase-3.md)
 - [x] [Phase 4 — Deployment Docker & Tài liệu hóa](./phase-4.md)
+- [x] [Phase 5 — Giảm TTL Access Token (15m) & Index `refresh_tokens.expiresAt`](./phase-5.md)
+- [x] [Phase 6 — Chống Timing Attack, Siết `change-password` & Chính sách mật khẩu](./phase-6.md)
+- [x] [Phase 7 — Validate JWT Secrets khác nhau & Cấu hình `TRUST_PROXY`](./phase-7.md)
 
 ---
 
@@ -46,3 +49,19 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] Tạo multi-stage `Dockerfile` và `.dockerignore`
 - [x] Cập nhật `docker-compose.yml` bổ sung cấu hình chạy app production (`profile: prod`)
 - [x] Viết lại `README.md` phản ánh đúng kiến trúc, env, migration, RBAC và luồng Auth của `nest-base`
+
+### Phase 5 — Giảm TTL Access Token (15m) & Index `refresh_tokens.expiresAt` ([chi tiết](./phase-5.md))
+- [x] Gắn `@Index()` trên `refresh_tokens.expiresAt` kèm migration tối ưu cron dọn dẹp token hết hạn
+- [x] Thu hồi luôn refresh token nếu phát hiện user bị `deactivated` khi gọi `/api/v1/auth/refresh`
+- [x] Giảm thời hạn `JWT_ACCESS_EXPIRES_IN` xuống `15m` trong `.env.example` và `.env`
+
+### Phase 6 — Chống Timing Attack, Siết `change-password` & Chính sách mật khẩu ([chi tiết](./phase-6.md))
+- [x] Chống timing attack (email enumeration) trong `POST /api/v1/auth/login` bằng dummy bcrypt hash
+- [x] Siết `@Throttle` (`5/phút`) và chặn `newPassword === currentPassword` (`400 password_unchanged`) trên `PATCH /api/v1/auth/change-password`
+- [x] Tạo validator `@IsValidPassword()` kiểm tra tối thiểu 8 ký tự, tối đa 72 bytes UTF-8 và độ mạnh mật khẩu (chữ hoa, chữ thường, chữ số, không khoảng trắng đầu/cuối)
+- [x] Cập nhật atomic cho `POST /api/v1/auth/logout`
+
+### Phase 7 — Validate JWT Secrets khác nhau & Cấu hình `TRUST_PROXY` ([chi tiết](./phase-7.md))
+- [x] Ràng buộc `JWT_ACCESS_SECRET !== JWT_REFRESH_SECRET` trong `env.validation.ts`
+- [x] Bổ sung biến `TRUST_PROXY` và cấu hình Express `trust proxy` trong `main.ts` cho reverse proxy / rate limiting
+- [x] Cập nhật `README.md` gốc đồng bộ biến môi trường mới

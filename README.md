@@ -100,6 +100,7 @@ Sao chép `.env.example` thành `.env` và điền giá trị phù hợp:
 | `SWAGGER_ENABLED` | Không | `true` (dev) / `false` (prod) | Bật hoặc tắt Swagger UI tại `/api/docs` |
 | `THROTTLE_TTL_MS` | Không | `60000` | Cửa sổ thời gian rate limit toàn cục (ms) |
 | `THROTTLE_LIMIT` | Không | `100` | Số request tối đa trong cửa sổ toàn cục |
+| `TRUST_PROXY` | Không | `false` | Cấu hình Express `trust proxy` (`false`, `true`, hoặc số hop như `1` khi đứng sau Nginx/Cloudflare/ALB) |
 
 ---
 
@@ -174,7 +175,7 @@ docker compose --profile prod exec app node node_modules/typeorm/cli.js migratio
 | `POST` | `/api/v1/auth/refresh` | Public + Refresh Token | Làm mới cặp token có rotation & reuse detection (giới hạn 20 req/phút) |
 | `POST` | `/api/v1/auth/logout` | Bearer JWT | Thu hồi refresh token hiện tại (`204 No Content`) |
 | `POST` | `/api/v1/auth/logout-all` | Bearer JWT | Thu hồi toàn bộ refresh token đang hoạt động (`204 No Content`) |
-| `PATCH` | `/api/v1/auth/change-password` | Bearer JWT | Đổi mật khẩu và thu hồi toàn bộ phiên cũ (`204 No Content`) |
+| `PATCH` | `/api/v1/auth/change-password` | Bearer JWT | Đổi mật khẩu và thu hồi toàn bộ phiên cũ (`204 No Content`, giới hạn 5 req/phút) |
 | `GET` | `/api/v1/auth/me` | Bearer JWT | Lấy thông tin người dùng, vai trò và quyền hiện tại |
 | `PATCH` | `/api/v1/auth/me` | Bearer JWT | Cập nhật `name` và `description` cá nhân |
 
