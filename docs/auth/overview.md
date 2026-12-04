@@ -1,0 +1,368 @@
+# Tài liệu Tổng quan — Đăng nhập, Đăng ký & Cập nhật thông tin tài khoản (BE)
+
+Tài liệu đặc tả tổng quan kiến trúc xác thực, danh sách đầu mục API, quy tắc validate dữ liệu và mã lỗi cho nhóm tính năng **Đăng nhập**, **Đăng ký**, **Cập nhật thông tin tài khoản**, **Đổi mật khẩu** và **Quản lý phiên** trong `nest-base`.
+
+---
+
+## 1. Tổng quan kiến trúc & Quy ước chung
+
+### 1.1 Base URL & Tài liệu tương tác
+- **API Base URL (local):** `http://localhost:3000/api/v1`
+- **Auth Prefix:** `/api/v1/auth`
+- **Swagger UI:** `http://localhost:3000/api/docs` (mặc định bật ở `development`, tắt ở `production`, điều khiển qua `SWAGGER_ENABLED`)
+
+### 1.2 Cơ chế xác thực JWT (Access Token + Refresh Token Rotation)
+- **Access Token:**
+  - Gửi qua HTTP Header: `Authorization: Bearer <accessToken>`
+  - Thời hạn mặc định: `15m` (`JWT_ACCESS_EXPIRES_IN`), ký bằng `JWT_ACCESS_SECRET`.
+  - Mỗi request yêu cầu xác thực đi qua `JwtAuthGuard` → `JwtAccessStrategy`, nạp trực tiếp bản ghi `User` cùng `roles` và `permissions` từ PostgreSQL. Nhờ vậy, khi tài khoản bị vô hiệu hóa (`isActive = false`) hoặc thay đổi vai trò/quyền, thay đổi có hiệu lực ngay lập tức.
+- **Refresh Token:**
+  - Gửi trong JSON body (`{ "refreshToken": "..." }`), ký bằng `JWT_REFRESH_SECRET` (bắt buộc khác `JWT_ACCESS_SECRET`).
+  - Thời hạn mặc định: `7d` (`JWT_REFRESH_EXPIRES_IN`), lưu dạng hash SHA-256 trong bảng `refresh_tokens`.
+  - Hỗ trợ **Token Rotation** kèm khóa `pessimistic_write` và **Reuse Detection**: mỗi lần làm mới sẽ thu hồi token cũ và phát hành cặp token mới; nếu phát hiện refresh token đã thu hồi bị tái sử dụng, hệ thống tự động thu hồi **toàn bộ** refresh token của người dùng đó.
+  - Cron job `@nestjs/schedule` chạy lúc `03:00` hằng ngày tự động dọn các bản ghi `refresh_tokens` đã hết hạn.
+
+### 1.3 Chuẩn Response & Error
+
+**Thành công (`200 OK` / `201 Created`) — bọc bởi `ResponseInterceptor`:**
+```json
+{
+  "success": true,
+  "message": "Request successful",
+  "data": {}
+}
+```
+> Các endpoint trả `204 No Content` (`logout`, `logout-all`, `change-password`) trả về **body rỗng hoàn toàn**.
+
+**Lỗi (`4xx` / `5xx`) — chuẩn hóa bởi `AllExceptionFilter`:**
+```json
+{
+  "success": false,
+  "statusCode": 422,
+  "errorCode": "request_payload_validation_error",
+  "message": "Invalid request payload data",
+  "details": {
+    "email": ["email must be an email"],
+    "phone": [
+      "Phone number must contain 7 to 20 digits, may start with +, and may use single spaces or hyphens as separators"
+    ]
+  },
+  "timestamp": "2026-12-04T13:30:00.000Z"
+}
+```
+> **Lưu ý:**
+> - Trường `details` chỉ được trả về khi `NODE_ENV !== 'production'`.
+> - Mọi response đều đính kèm header `X-Request-Id` phục vụ truy vết log.
+> - Global `ValidationPipe` bật `whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`: mọi thuộc tính thừa không có trong DTO sẽ bị từ chối với HTTP `422`.
+
+---
+
+## 2. Mô hình dữ liệu & Quy tắc Validate
+
+### 2.1 Cấu trúc đối tượng `UserResponseDto`
+Tất cả API trả về thông tin người dùng đều thống nhất theo cấu trúc sau (không bao giờ trả về `password`):
+
+| Trường | Kiểu dữ liệu | Nullable | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `id` | `string` (UUID) | Không | Mã định danh người dùng |
+| `email` | `string` | Không | Email đăng nhập (chữ thường, duy nhất) |
+| `name` | `string` | Không | Tên hiển thị |
+| `description` | `string \| null` | Có | Mô tả ngắn về người dùng |
+| `gender` | `'male' \| 'female' \| 'other' \| null` | Có | Giới tính (`UserGender`) |
+| `phone` | `string \| null` | Có | Số điện thoại liên hệ |
+| `isActive` | `boolean` | Không | Trạng thái hoạt động của tài khoản |
+| `roles` | `string[]` | Không | Danh sách mã vai trò (đã sắp xếp tăng dần), ví dụ `["user"]` |
+| `permissions` | `string[]` | Không | Danh sách mã quyền hiệu lực tổng hợp từ các vai trò |
+| `createdAt` | `string` (ISO 8601) | Không | Thời điểm tạo tài khoản |
+| `updatedAt` | `string` (ISO 8601) | Không | Thời điểm cập nhật gần nhất |
+
+### 2.2 Quy tắc chuẩn hóa & Validate đầu vào
+
+| Trường | Chuẩn hóa (`@Transform`) | Quy tắc Validate |
+| :--- | :--- | :--- |
+| `email` | `trim().toLowerCase()` | Định dạng email hợp lệ, tối đa `255` ký tự, duy nhất trong hệ thống |
+| `name` | `trim()` | Chuỗi không rỗng, tối đa `100` ký tự |
+| `password` (đăng ký / mật khẩu mới) | Giữ nguyên | Tối thiểu `8` ký tự, tối đa `72` bytes UTF-8, bắt buộc có ít nhất 1 chữ thường (`a-z`), 1 chữ hoa (`A-Z`), 1 chữ số (`0-9`), không có khoảng trắng đầu hoặc cuối |
+| `password` (đăng nhập / mật khẩu hiện tại) | Giữ nguyên | Chuỗi không rỗng, tối đa `72` ký tự |
+| `description` | Giữ nguyên | Chuỗi tùy chọn hoặc `null` (truyền `null` để xóa giá trị hiện tại) |
+| `gender` | `trim().toLowerCase()` | Giá trị thuộc enum `UserGender` (`male`, `female`, `other`) hoặc `null` (truyền `null` để xóa) |
+| `phone` | `trim()` | Chuỗi tối đa `20` ký tự, khớp `/^\+?[0-9](?:[\s-]?[0-9]){6,19}$/` (7–20 chữ số, có thể bắt đầu bằng `+`, cho phép dấu cách đơn hoặc `-` ngăn cách), không ràng buộc `UNIQUE`, hoặc `null` (truyền `null` để xóa) |
+
+---
+
+## 3. Danh sách đầu mục API (`/api/v1/auth`)
+
+| Nhóm | Method | Endpoint | Xác thực | Rate Limit | HTTP thành công | Mô tả |
+| :--- | :--- | :--- | :---: | :---: | :---: | :--- |
+| Đăng ký | `POST` | `/api/v1/auth/register` | Public | 5 req / phút | `201 Created` | Đăng ký tài khoản mới (gán mặc định vai trò `user`) và trả về cặp token |
+| Đăng nhập | `POST` | `/api/v1/auth/login` | Public | 10 req / phút | `200 OK` | Đăng nhập bằng email & mật khẩu, trả về cặp token và `user` |
+| Tài khoản | `GET` | `/api/v1/auth/me` | Bearer JWT | 100 req / phút | `200 OK` | Lấy thông tin tài khoản, vai trò và quyền đang đăng nhập |
+| Tài khoản | `PATCH` | `/api/v1/auth/me` | Bearer JWT | 100 req / phút | `200 OK` | Cập nhật thông tin cá nhân (`name`, `description`, `gender`, `phone`) |
+| Tài khoản | `PATCH` | `/api/v1/auth/change-password` | Bearer JWT | 5 req / phút | `204 No Content` | Đổi mật khẩu cá nhân và thu hồi toàn bộ refresh token cũ |
+| Phiên | `POST` | `/api/v1/auth/refresh` | Public + Refresh Token | 20 req / phút | `200 OK` | Làm mới cặp `accessToken` và `refreshToken` (rotation) |
+| Phiên | `POST` | `/api/v1/auth/logout` | Bearer JWT + Refresh Token | 100 req / phút | `204 No Content` | Đăng xuất và thu hồi refresh token hiện tại |
+| Phiên | `POST` | `/api/v1/auth/logout-all` | Bearer JWT | 100 req / phút | `204 No Content` | Đăng xuất toàn bộ thiết bị (thu hồi mọi refresh token của user) |
+
+> **Phân biệt phạm vi:** Các thao tác quản trị viên tạo/sửa/xóa/tìm kiếm người dùng khác (bao gồm chỉnh sửa `email`, `isActive`, `roleCodes`, lọc `gender`, tìm kiếm theo `email`/`name`/`phone`) nằm riêng tại nhóm `/api/v1/admin/users/*` và yêu cầu quyền RBAC `users.*`.
+
+---
+
+## 4. Chi tiết từng Endpoint
+
+### 4.1 Đăng ký tài khoản — `POST /api/v1/auth/register`
+- **Xác thực:** Public (`@Public()`)
+- **Rate limit:** `5` request / `60` giây
+- **Hành vi nghiệp vụ:**
+  - Chạy trong một database transaction: kiểm tra trùng `email`, hash mật khẩu bằng bcrypt (`saltRounds = 10`), gán mặc định vai trò `user`, kích hoạt `isActive = true` và phát hành ngay cặp `accessToken` + `refreshToken`.
+
+**Request Body:**
+
+| Trường | Kiểu | Bắt buộc | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `email` | `string` | Có | Email đăng ký (tự động `trim().toLowerCase()`) |
+| `name` | `string` | Có | Tên hiển thị |
+| `password` | `string` | Có | Mật khẩu đạt chuẩn độ mạnh (8 ký tự – 72 bytes UTF-8) |
+| `description` | `string \| null` | Không | Mô tả ngắn về bản thân |
+| `gender` | `'male' \| 'female' \| 'other' \| null` | Không | Giới tính |
+| `phone` | `string \| null` | Không | Số điện thoại liên hệ |
+
+```json
+{
+  "email": "member@example.com",
+  "name": "Nguyen Van A",
+  "password": "StrongPassword123",
+  "description": "Backend developer",
+  "gender": "male",
+  "phone": "0912345678"
+}
+```
+
+**Response `201 Created`:**
+```json
+{
+  "success": true,
+  "message": "Request successful",
+  "data": {
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+      "id": "3f1c2a4e-8b7d-4c1a-9e0f-5a6b7c8d9e10",
+      "email": "member@example.com",
+      "name": "Nguyen Van A",
+      "description": "Backend developer",
+      "gender": "male",
+      "phone": "0912345678",
+      "isActive": true,
+      "roles": ["user"],
+      "permissions": [],
+      "createdAt": "2026-12-04T13:30:00.000Z",
+      "updatedAt": "2026-12-04T13:30:00.000Z"
+    }
+  }
+}
+```
+
+**Mã lỗi có thể gặp:** `409 user_already_exists`, `422 request_payload_validation_error`, `429 too_many_requests`.
+
+---
+
+### 4.2 Đăng nhập — `POST /api/v1/auth/login`
+- **Xác thực:** Public (`@Public()`)
+- **Rate limit:** `10` request / `60` giây
+- **Hành vi nghiệp vụ:**
+  - Chống timing attack / email enumeration bằng cách so khớp dummy bcrypt hash nếu email không tồn tại.
+  - Chỉ kiểm tra `user.isActive` **sau khi** xác thực đúng mật khẩu để tránh lộ trạng thái tài khoản khi sai mật khẩu.
+  - Phát hành cặp `accessToken` + `refreshToken` và lưu hash refresh token vào DB.
+
+**Request Body:**
+
+| Trường | Kiểu | Bắt buộc | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `email` | `string` | Có | Email đăng nhập |
+| `password` | `string` | Có | Mật khẩu tài khoản |
+
+```json
+{
+  "email": "member@example.com",
+  "password": "StrongPassword123"
+}
+```
+
+**Response `200 OK`:** Cùng cấu trúc `LoginResponseDto` như mục `4.1`.
+
+**Mã lỗi có thể gặp:** `401 invalid_credentials`, `403 user_deactivated`, `422 request_payload_validation_error`, `429 too_many_requests`.
+
+---
+
+### 4.3 Lấy thông tin tài khoản hiện tại — `GET /api/v1/auth/me`
+- **Xác thực:** `Authorization: Bearer <accessToken>`
+- **Hành vi nghiệp vụ:** Trả về thông tin mới nhất của người dùng đang đăng nhập cùng danh sách `roles` và `permissions` hiệu lực nạp từ DB.
+
+**Response `200 OK`:**
+```json
+{
+  "success": true,
+  "message": "Request successful",
+  "data": {
+    "id": "3f1c2a4e-8b7d-4c1a-9e0f-5a6b7c8d9e10",
+    "email": "member@example.com",
+    "name": "Nguyen Van A",
+    "description": "Backend developer",
+    "gender": "male",
+    "phone": "0912345678",
+    "isActive": true,
+    "roles": ["user"],
+    "permissions": [],
+    "createdAt": "2026-12-04T13:30:00.000Z",
+    "updatedAt": "2026-12-04T13:30:00.000Z"
+  }
+}
+```
+
+**Mã lỗi có thể gặp:** `401 unauthorized`, `403 user_deactivated`.
+
+---
+
+### 4.4 Cập nhật thông tin tài khoản cá nhân — `PATCH /api/v1/auth/me`
+- **Xác thực:** `Authorization: Bearer <accessToken>`
+- **Hành vi nghiệp vụ:**
+  - Hỗ trợ cập nhật từng phần (partial update): trường nào **không truyền** (`undefined`) sẽ giữ nguyên giá trị cũ; các trường nullable (`description`, `gender`, `phone`) truyền `null` sẽ xóa giá trị về `null`.
+  - Không cho phép tự thay đổi `email`, `isActive`, `roles` tại endpoint này.
+
+**Request Body:**
+
+| Trường | Kiểu | Bắt buộc | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `name` | `string` | Không | Tên hiển thị mới (không được rỗng nếu truyền) |
+| `description` | `string \| null` | Không | Mô tả mới (truyền `null` để xóa) |
+| `gender` | `'male' \| 'female' \| 'other' \| null` | Không | Giới tính mới (truyền `null` để xóa) |
+| `phone` | `string \| null` | Không | Số điện thoại mới (truyền `null` để xóa) |
+
+```json
+{
+  "name": "Khien Nguyen",
+  "description": "Fullstack Engineer",
+  "gender": "male",
+  "phone": "+84 912 345 678"
+}
+```
+
+**Response `200 OK`:** Trả về `UserResponseDto` sau khi cập nhật (cùng cấu trúc mục `4.3`).
+
+**Mã lỗi có thể gặp:** `401 unauthorized`, `403 user_deactivated`, `404 user_not_found`, `422 request_payload_validation_error`.
+
+---
+
+### 4.5 Đổi mật khẩu cá nhân — `PATCH /api/v1/auth/change-password`
+- **Xác thực:** `Authorization: Bearer <accessToken>`
+- **Rate limit:** `5` request / `60` giây
+- **Hành vi nghiệp vụ:**
+  - Xác thực `currentPassword` khớp với mật khẩu đang lưu.
+  - Từ chối nếu `newPassword === currentPassword` (`400 password_unchanged`).
+  - Trong cùng một transaction: cập nhật mật khẩu mới và **thu hồi toàn bộ refresh token** đang hoạt động của user (buộc đăng nhập lại trên các thiết bị).
+
+**Request Body:**
+
+| Trường | Kiểu | Bắt buộc | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `currentPassword` | `string` | Có | Mật khẩu hiện tại |
+| `newPassword` | `string` | Có | Mật khẩu mới (đạt chuẩn độ mạnh mật khẩu) |
+
+```json
+{
+  "currentPassword": "StrongPassword123",
+  "newPassword": "NewStrongPassword456"
+}
+```
+
+**Response:** `204 No Content` (body rỗng).
+
+**Mã lỗi có thể gặp:** `400 invalid_current_password`, `400 password_unchanged`, `401 unauthorized`, `403 user_deactivated`, `422 request_payload_validation_error`, `429 too_many_requests`.
+
+---
+
+### 4.6 Làm mới cặp token — `POST /api/v1/auth/refresh`
+- **Xác thực:** Public (`@Public()`), bảo vệ bởi `JwtRefreshGuard` (đọc và xác thực `refreshToken` từ request body)
+- **Rate limit:** `20` request / `60` giây
+- **Hành vi nghiệp vụ:**
+  - Khóa bản ghi token trong transaction (`pessimistic_write`), đối chiếu `tokenHash`.
+  - Nếu token đã bị thu hồi trước đó (`revokedAt !== null`): kích hoạt **Reuse Detection** → thu hồi toàn bộ refresh token của user và trả `401 invalid_refresh_token`.
+  - Nếu user bị vô hiệu hóa (`isActive = false`): thu hồi luôn token hiện tại và trả `403 user_deactivated`.
+  - Nếu hợp lệ: đánh dấu `revokedAt` cho token cũ và cấp cặp `accessToken` + `refreshToken` mới.
+
+**Request Body:**
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+**Response `200 OK`:**
+```json
+{
+  "success": true,
+  "message": "Request successful",
+  "data": {
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+}
+```
+
+**Mã lỗi có thể gặp:** `401 invalid_refresh_token`, `403 user_deactivated`, `422 request_payload_validation_error`, `429 too_many_requests`.
+
+---
+
+### 4.7 Đăng xuất phiên hiện tại — `POST /api/v1/auth/logout`
+- **Xác thực:** `Authorization: Bearer <accessToken>`
+- **Hành vi nghiệp vụ:** Xác thực chữ ký `refreshToken`, đảm bảo `payload.sub === user.id` và khớp `tokenHash` trong DB, sau đó thu hồi bản ghi token đó (atomic update với điều kiện `revokedAt IS NULL`).
+
+**Request Body:**
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+**Response:** `204 No Content` (body rỗng).
+
+**Mã lỗi có thể gặp:** `401 unauthorized`, `401 invalid_refresh_token`, `403 user_deactivated`, `422 request_payload_validation_error`.
+
+---
+
+### 4.8 Đăng xuất mọi thiết bị — `POST /api/v1/auth/logout-all`
+- **Xác thực:** `Authorization: Bearer <accessToken>`
+- **Hành vi nghiệp vụ:** Thu hồi toàn bộ bản ghi `refresh_tokens` chưa hết hiệu lực (`revokedAt IS NULL`) thuộc về người dùng hiện tại.
+
+**Request Body:** Không yêu cầu.
+
+**Response:** `204 No Content` (body rỗng).
+
+**Mã lỗi có thể gặp:** `401 unauthorized`, `403 user_deactivated`.
+
+---
+
+## 5. Bảng tổng hợp mã lỗi (`errorCode`)
+
+| HTTP Status | `errorCode` | Thông điệp mặc định (`message`) | Ngữ cảnh phát sinh |
+| :---: | :--- | :--- | :--- |
+| `400` | `invalid_current_password` | `Current password is incorrect` | Nhập sai mật khẩu hiện tại khi gọi `PATCH /auth/change-password` |
+| `400` | `password_unchanged` | `New password must be different from current password` | Mật khẩu mới trùng mật khẩu cũ khi đổi mật khẩu |
+| `401` | `unauthorized` | `Authentication required` | Thiếu header `Authorization`, access token sai/hết hạn hoặc user không còn tồn tại |
+| `401` | `invalid_credentials` | `Incorrect username or password. Please check your credentials and try again` | Sai email hoặc mật khẩu khi đăng nhập |
+| `401` | `invalid_refresh_token` | `Invalid or expired refresh token` | Refresh token sai, hết hạn, không thuộc user hiện tại hoặc bị tái sử dụng (reuse detected) |
+| `403` | `user_deactivated` | `Account access denied` | Tài khoản đã bị vô hiệu hóa (`isActive = false`) |
+| `404` | `user_not_found` | `User not found` | Không tìm thấy bản ghi người dùng khi cập nhật |
+| `409` | `user_already_exists` | `Unable to create account with provided credentials` | Email đăng ký đã tồn tại trong hệ thống |
+| `422` | `request_payload_validation_error` | `Invalid request payload data` | Payload sai định dạng, thiếu trường bắt buộc hoặc chứa trường không khai báo trong DTO |
+| `429` | `too_many_requests` | `Too many requests, please try again later` | Vượt ngưỡng rate limit của endpoint |
+
+---
+
+## 6. Tham chiếu mã nguồn liên quan
+
+- **Controller & Service:** `src/modules/auth/auth.controller.ts`, `src/modules/auth/auth.service.ts`, `src/modules/user/user.service.ts`
+- **DTOs:** `src/modules/auth/dto/` (`register.dto.ts`, `login.dto.ts`, `update-profile.dto.ts`, `change-password.dto.ts`, `refresh-token.dto.ts`, `login-response.dto.ts`, `refresh-token-response.dto.ts`), `src/common/dto/user-response.dto.ts`
+- **Entity, Enum & Constants:** `src/common/entity/user.entity.ts`, `src/common/entity/refresh-token.entity.ts`, `src/common/enum/user-gender.enum.ts`, `src/common/constant/user.constant.ts`, `src/common/constant/security.constant.ts`, `src/common/constant/error-response.constant.ts`
+- **Guards & Strategies:** `src/common/guard/jwt-auth.guard.ts`, `src/common/guard/jwt-refresh.guard.ts`, `src/common/strategy/jwt-access.strategy.ts`, `src/common/strategy/jwt-refresh.strategy.ts`
+- **Tiến độ xây dựng theo Phase:** [docs/auth/README.md](./README.md)
