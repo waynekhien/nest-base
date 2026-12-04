@@ -6,6 +6,7 @@ import { PaginationResponseDto } from '../../common/dto/pagination-response.dto.
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { RefreshToken } from '../../common/entity/refresh-token.entity.js';
 import { User } from '../../common/entity/user.entity.js';
+import { UserGender } from '../../common/enum/user-gender.enum.js';
 import { ServerException } from '../../common/exception/server.exception.js';
 import { buildPaginationMetadata } from '../../common/util/build-pagination-metadata.util.js';
 import { escapeLikePattern } from '../../common/util/escape-like-pattern.util.js';
@@ -22,11 +23,15 @@ export interface RegisterUserInput {
   name: string;
   password: string;
   description?: string | null;
+  gender?: UserGender | null;
+  phone?: string | null;
 }
 
 export interface UpdateOwnProfileInput {
   name?: string;
   description?: string | null;
+  gender?: UserGender | null;
+  phone?: string | null;
 }
 
 @Injectable()
@@ -50,6 +55,8 @@ export class UserService {
       email: createUserDto.email,
       name: createUserDto.name,
       description: createUserDto.description ?? null,
+      gender: createUserDto.gender ?? null,
+      phone: createUserDto.phone ?? null,
       isActive: createUserDto.isActive,
       password: await hashPassword(createUserDto.password),
       roles,
@@ -70,6 +77,8 @@ export class UserService {
       email: input.email,
       name: input.name,
       description: input.description ?? null,
+      gender: input.gender ?? null,
+      phone: input.phone ?? null,
       isActive: true,
       password: await hashPassword(input.password),
       roles: [defaultRole],
@@ -81,7 +90,7 @@ export class UserService {
   async findAll(
     query: FindUsersQueryDto,
   ): Promise<PaginationResponseDto<UserResponseDto>> {
-    const { page, pageSize, search, isActive, role } = query;
+    const { page, pageSize, search, isActive, role, gender } = query;
     const queryBuilder = this.userRepository
       .createQueryBuilder('user')
       .leftJoinAndSelect('user.roles', 'role')
@@ -90,7 +99,7 @@ export class UserService {
     if (search) {
       const escapedSearch = `%${escapeLikePattern(search)}%`;
       queryBuilder.andWhere(
-        "(user.email ILIKE :search ESCAPE '\\' OR user.name ILIKE :search ESCAPE '\\')",
+        "(user.email ILIKE :search ESCAPE '\\' OR user.name ILIKE :search ESCAPE '\\' OR user.phone ILIKE :search ESCAPE '\\')",
         { search: escapedSearch },
       );
     }
@@ -106,6 +115,10 @@ export class UserService {
         'filterRole.code = :roleCode',
         { roleCode: role },
       );
+    }
+
+    if (gender !== undefined) {
+      queryBuilder.andWhere('user.gender = :gender', { gender });
     }
 
     const [users, total] = await queryBuilder
@@ -182,6 +195,14 @@ export class UserService {
 
     if (input.description !== undefined) {
       user.description = input.description;
+    }
+
+    if (input.gender !== undefined) {
+      user.gender = input.gender;
+    }
+
+    if (input.phone !== undefined) {
+      user.phone = input.phone;
     }
 
     const savedUser = await this.saveUser(this.userRepository.manager, user);
@@ -265,6 +286,14 @@ export class UserService {
 
     if (updateUserDto.description !== undefined) {
       user.description = updateUserDto.description;
+    }
+
+    if (updateUserDto.gender !== undefined) {
+      user.gender = updateUserDto.gender;
+    }
+
+    if (updateUserDto.phone !== undefined) {
+      user.phone = updateUserDto.phone;
     }
 
     if (updateUserDto.isActive !== undefined) {

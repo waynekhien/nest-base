@@ -8,3 +8,7 @@ export const PASSWORD_STRENGTH_PATTERN =
 export const BCRYPT_HASH_LENGTH = 60;
 export const NAME_MAX_LENGTH = 100;
 export const EMAIL_MAX_LENGTH = 255;
+export const PHONE_MAX_LENGTH = 20;
+export const PHONE_PATTERN = /^\+?[0-9](?:[\s-]?[0-9]){6,19}$/;
+export const PHONE_INVALID_MESSAGE =
+  'Phone number must contain 7 to 20 digits, may start with +, and may use single spaces or hyphens as separators';

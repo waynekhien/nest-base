@@ -2,9 +2,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import {
@@ -12,8 +14,12 @@ import {
   NAME_MAX_LENGTH,
   PASSWORD_MAX_BYTES,
   PASSWORD_MIN_LENGTH,
+  PHONE_INVALID_MESSAGE,
+  PHONE_MAX_LENGTH,
+  PHONE_PATTERN,
 } from '../../../common/constant/user.constant.js';
 import { IsValidPassword } from '../../../common/decorator/is-valid-password.decorator.js';
+import { UserGender } from '../../../common/enum/user-gender.enum.js';
 
 export class RegisterDto {
   @ApiProperty({
@@ -60,4 +66,36 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   description?: string | null;
+
+  @ApiPropertyOptional({
+    example: UserGender.MALE,
+    enum: UserGender,
+    enumName: 'UserGender',
+    nullable: true,
+    description: 'Giới tính',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsEnum(UserGender)
+  gender?: UserGender | null;
+
+  @ApiPropertyOptional({
+    example: '0912345678',
+    nullable: true,
+    type: String,
+    maxLength: PHONE_MAX_LENGTH,
+    description: 'Số điện thoại liên hệ',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MaxLength(PHONE_MAX_LENGTH)
+  @Matches(PHONE_PATTERN, {
+    message: PHONE_INVALID_MESSAGE,
+  })
+  phone?: string | null;
 }

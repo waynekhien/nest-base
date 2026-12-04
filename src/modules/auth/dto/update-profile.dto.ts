@@ -1,7 +1,20 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
-import { NAME_MAX_LENGTH } from '../../../common/constant/user.constant.js';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
+import {
+  NAME_MAX_LENGTH,
+  PHONE_INVALID_MESSAGE,
+  PHONE_MAX_LENGTH,
+  PHONE_PATTERN,
+} from '../../../common/constant/user.constant.js';
+import { UserGender } from '../../../common/enum/user-gender.enum.js';
 
 export class UpdateProfileDto {
   @ApiPropertyOptional({
@@ -27,4 +40,36 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsString()
   description?: string | null;
+
+  @ApiPropertyOptional({
+    example: UserGender.MALE,
+    enum: UserGender,
+    enumName: 'UserGender',
+    nullable: true,
+    description: 'Giới tính (truyền null để xóa giới tính)',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsEnum(UserGender)
+  gender?: UserGender | null;
+
+  @ApiPropertyOptional({
+    example: '0912345678',
+    nullable: true,
+    type: String,
+    maxLength: PHONE_MAX_LENGTH,
+    description: 'Số điện thoại liên hệ (truyền null để xóa số điện thoại)',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MaxLength(PHONE_MAX_LENGTH)
+  @Matches(PHONE_PATTERN, {
+    message: PHONE_INVALID_MESSAGE,
+  })
+  phone?: string | null;
 }

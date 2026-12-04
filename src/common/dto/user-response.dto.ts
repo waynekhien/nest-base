@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { UserGender } from '../enum/user-gender.enum.js';
 
 export class UserResponseDto {
   @ApiProperty({
@@ -20,6 +21,23 @@ export class UserResponseDto {
     description: 'Mô tả ngắn về người dùng',
   })
   description: string | null;
+
+  @ApiProperty({
+    example: UserGender.MALE,
+    enum: UserGender,
+    enumName: 'UserGender',
+    nullable: true,
+    description: 'Giới tính của người dùng',
+  })
+  gender: UserGender | null;
+
+  @ApiProperty({
+    example: '0912345678',
+    nullable: true,
+    type: String,
+    description: 'Số điện thoại liên hệ',
+  })
+  phone: string | null;
 
   @ApiProperty({ example: true, description: 'Trạng thái hoạt động' })
   isActive: boolean;

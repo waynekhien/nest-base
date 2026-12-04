@@ -1,9 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { ROLE_CODE_MAX_LENGTH } from '../../../common/constant/rbac.constant.js';
 import { EMAIL_MAX_LENGTH } from '../../../common/constant/user.constant.js';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js';
+import { UserGender } from '../../../common/enum/user-gender.enum.js';
 
 function transformOptionalQueryBoolean(value: unknown): unknown {
   if (value === 'true') {
@@ -21,7 +28,7 @@ export class FindUsersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     example: 'khien',
     description:
-      'Tìm kiếm gần đúng theo email hoặc tên (không phân biệt hoa thường)',
+      'Tìm kiếm gần đúng theo email, tên hoặc số điện thoại (không phân biệt hoa thường)',
     maxLength: EMAIL_MAX_LENGTH,
   })
   @IsOptional()
@@ -56,4 +63,17 @@ export class FindUsersQueryDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(ROLE_CODE_MAX_LENGTH)
   role?: string;
+
+  @ApiPropertyOptional({
+    enum: UserGender,
+    enumName: 'UserGender',
+    example: UserGender.MALE,
+    description: 'Lọc người dùng theo giới tính',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsEnum(UserGender)
+  gender?: UserGender;
 }

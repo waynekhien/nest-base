@@ -195,7 +195,8 @@ export class AuthController {
   @Patch('me')
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Cập nhật thông tin cá nhân (tên và mô tả)',
+    summary:
+      'Cập nhật thông tin cá nhân (tên, mô tả, giới tính và số điện thoại)',
   })
   @ApiSuccessResponse(UserResponseDto)
   @ApiUnauthorizedResponse({

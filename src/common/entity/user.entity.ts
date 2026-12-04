@@ -11,7 +11,9 @@ import {
   BCRYPT_HASH_LENGTH,
   EMAIL_MAX_LENGTH,
   NAME_MAX_LENGTH,
+  PHONE_MAX_LENGTH,
 } from '../constant/user.constant.js';
+import { UserGender } from '../enum/user-gender.enum.js';
 import { Role } from './role.entity.js';
 
 @Entity('users')
@@ -30,6 +32,17 @@ export class User {
 
   @Column({ type: 'text', nullable: true })
   description: string | null;
+
+  @Column({
+    type: 'enum',
+    enum: UserGender,
+    enumName: 'users_gender_enum',
+    nullable: true,
+  })
+  gender: UserGender | null;
+
+  @Column({ type: 'varchar', length: PHONE_MAX_LENGTH, nullable: true })
+  phone: string | null;
 
   @Column({ type: 'boolean', default: true })
   isActive: boolean;
