@@ -1,0 +1,98 @@
+name: CI/CD Deploy Nest Base
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-nest-base-main
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Lint & Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Enable Yarn 4
+        run: |
+          corepack enable
+          corepack prepare yarn@4.19.0 --activate
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Build
+        run: yarn build
+
+  deploy:
+    name: Deploy to VPS
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install cloudflared
+        run: |
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /tmp/cloudflared
+          chmod +x /tmp/cloudflared
+
+      - name: Configure SSH private key
+        env:
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+      - name: Deploy on VPS over Cloudflare Tunnel
+        env:
+          VPS_SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            -o IdentitiesOnly=yes \
+            -o ConnectTimeout=20 \
+            -o ProxyCommand="/tmp/cloudflared access ssh --hostname ${VPS_SSH_HOST}" \
+            "root@${VPS_SSH_HOST}" \
+            'set -e
+            export PATH="/usr/local/bin:/usr/bin:/bin:$PATH"
+            cd /var/www/nest-base
+            git fetch origin main
+            git reset --hard origin/main
+            yarn install
+            yarn build
+            yarn migration:run:prod
+            pm2 restart nest-base --update-env || pm2 start dist/main.js --name nest-base
+            pm2 save'
+
+      - name: Verify production healthcheck
+        env:
+          DEPLOY_HEALTHCHECK_URL: ${{ secrets.DEPLOY_HEALTHCHECK_URL }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if response=$(curl -fsS "$DEPLOY_HEALTHCHECK_URL"); then
+              echo "Healthcheck passed: $response"
+              exit 0
+            fi
+            echo "Waiting for API to become ready (attempt $attempt/5)..."
+            sleep 3
+          done
+          echo "Healthcheck failed after 5 attempts"
+          exit 1
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
