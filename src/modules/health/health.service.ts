@@ -4,6 +4,9 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import type { EnvConfig } from '../../config/env.validation.js';
 import { HealthResponseDto } from './dto/health-response.dto.js';
+import { PingResponseDto } from './dto/ping-response.dto.js';
+
+const PING_RESPONSE_MESSAGE = 'pong';
 
 @Injectable()
 export class HealthService {
@@ -12,6 +15,13 @@ export class HealthService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
   ) {}
+
+  ping(): PingResponseDto {
+    return {
+      message: PING_RESPONSE_MESSAGE,
+      timestamp: new Date().toISOString(),
+    };
+  }
 
   async check(): Promise<HealthResponseDto> {
     if (!this.dataSource.isInitialized) {
