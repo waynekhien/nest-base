@@ -31,6 +31,7 @@ export const appDataSource = new DataSource({
   username: databaseEnv.DB_USERNAME,
   password: databaseEnv.DB_PASSWORD,
   database: databaseEnv.DB_DATABASE,
+  ssl: databaseEnv.DB_SSL,
   entities: [entitiesPattern],
   migrations: [migrationsPattern],
   synchronize: false,

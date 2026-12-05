@@ -33,6 +33,7 @@ export const databaseConnectionEnvSchema = z.object({
   DB_USERNAME: z.string().min(1),
   DB_PASSWORD: z.string().min(1),
   DB_DATABASE: z.string().min(1),
+  DB_SSL: booleanFromEnv.default(false),
 });
 
 export const envSchema = z
