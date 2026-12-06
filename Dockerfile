@@ -2,7 +2,7 @@
 
 FROM node:24-alpine AS base
 WORKDIR /app
-RUN corepack enable && corepack prepare yarn@4.15.0 --activate
+RUN corepack enable && corepack prepare yarn@4.19.0 --activate
 
 FROM base AS builder
 COPY package.json yarn.lock .yarnrc.yml ./

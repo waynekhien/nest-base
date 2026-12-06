@@ -1,4 +1,4 @@
-name: CI/CD Deploy Nest Base
+name: CI/CD Build & Deploy Nest Base (AWS)
 
 on:
   push:
@@ -37,46 +37,77 @@ jobs:
       - name: Build
         run: yarn build
 
-  deploy:
-    name: Deploy to VPS
+  publish:
+    name: Build & Push Docker Image (GHCR)
     needs: ci
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - name: Install cloudflared
-        run: |
-          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /tmp/cloudflared
-          chmod +x /tmp/cloudflared
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to AWS EC2
+    needs: publish
+    if: vars.ENABLE_AWS_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
       - name: Configure SSH private key
         env:
-          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          AWS_EC2_SSH_KEY: ${{ secrets.AWS_EC2_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$AWS_EC2_SSH_KEY" > ~/.ssh/aws_deploy_key
+          chmod 600 ~/.ssh/aws_deploy_key
 
-      - name: Deploy on VPS over Cloudflare Tunnel
+      - name: Pull image, run migrations, and restart API on EC2
         env:
-          VPS_SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
+          AWS_EC2_HOST: ${{ secrets.AWS_EC2_HOST }}
         run: |
-          ssh -i ~/.ssh/deploy_key \
+          ssh -i ~/.ssh/aws_deploy_key \
             -o StrictHostKeyChecking=no \
             -o UserKnownHostsFile=/dev/null \
             -o IdentitiesOnly=yes \
             -o ConnectTimeout=20 \
-            -o ProxyCommand="/tmp/cloudflared access ssh --hostname ${VPS_SSH_HOST}" \
-            "root@${VPS_SSH_HOST}" \
+            "ubuntu@${AWS_EC2_HOST}" \
             'set -e
-            export PATH="/usr/local/bin:/usr/bin:/bin:$PATH"
-            cd /var/www/nest-base
-            git fetch origin main
-            git reset --hard origin/main
-            yarn install
-            yarn build
-            yarn migration:run:prod
-            pm2 restart nest-base --update-env || pm2 start dist/main.js --name nest-base
-            pm2 save'
+            cd /opt/waynekhien
+            docker compose pull api
+            docker compose run --rm api npm run migration:run:prod
+            docker compose up -d --no-deps api
+            docker image prune -f'
 
       - name: Verify production healthcheck
         env:
@@ -95,4 +126,4 @@ jobs:
 
       - name: Cleanup SSH key
         if: always()
-        run: rm -f ~/.ssh/deploy_key
+        run: rm -f ~/.ssh/aws_deploy_key
