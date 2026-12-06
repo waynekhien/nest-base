@@ -2,40 +2,31 @@ name: CI/CD Build & Deploy Nest Base (AWS)
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
   group: deploy-nest-base-main
   cancel-in-progress: false
 
+env:
+  IMAGE: ghcr.io/waynekhien/nest-base
+
 jobs:
   ci:
     name: Lint & Build Check
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
-
-      - name: Enable Yarn 4
+      - name: Install, Lint & Build
         run: |
-          corepack enable
-          corepack prepare yarn@4.19.0 --activate
-
-      - name: Install dependencies
-        run: yarn install --immutable
-
-      - name: Lint
-        run: yarn lint
-
-      - name: Build
-        run: yarn build
+          corepack enable && corepack prepare yarn@4.19.0 --activate
+          yarn install --immutable
+          yarn lint
+          yarn build
 
   publish:
     name: Build & Push Docker Image (GHCR)
@@ -45,35 +36,21 @@ jobs:
       contents: read
       packages: write
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract Docker metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest
-            type=sha,prefix=sha-
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -83,47 +60,20 @@ jobs:
     if: vars.ENABLE_AWS_DEPLOY == 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Configure SSH private key
-        env:
-          AWS_EC2_SSH_KEY: ${{ secrets.AWS_EC2_SSH_KEY }}
-        run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          printf '%s\n' "$AWS_EC2_SSH_KEY" > ~/.ssh/aws_deploy_key
-          chmod 600 ~/.ssh/aws_deploy_key
-
-      - name: Pull image, run migrations, and restart API on EC2
-        env:
-          AWS_EC2_HOST: ${{ secrets.AWS_EC2_HOST }}
-        run: |
-          ssh -i ~/.ssh/aws_deploy_key \
-            -o StrictHostKeyChecking=no \
-            -o UserKnownHostsFile=/dev/null \
-            -o IdentitiesOnly=yes \
-            -o ConnectTimeout=20 \
-            "ubuntu@${AWS_EC2_HOST}" \
-            'set -e
+      - name: Deploy API on EC2
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.AWS_EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.AWS_EC2_SSH_KEY }}
+          script_stop: true
+          script: |
             cd /opt/waynekhien
             docker compose pull api
             docker compose run --rm api npm run migration:run:prod
             docker compose up -d --no-deps api
-            docker image prune -f'
-
-      - name: Verify production healthcheck
+            docker image prune -f
+      - name: Verify healthcheck
         env:
           DEPLOY_HEALTHCHECK_URL: ${{ secrets.DEPLOY_HEALTHCHECK_URL }}
-        run: |
-          for attempt in 1 2 3 4 5; do
-            if response=$(curl -fsS "$DEPLOY_HEALTHCHECK_URL"); then
-              echo "Healthcheck passed: $response"
-              exit 0
-            fi
-            echo "Waiting for API to become ready (attempt $attempt/5)..."
-            sleep 3
-          done
-          echo "Healthcheck failed after 5 attempts"
-          exit 1
-
-      - name: Cleanup SSH key
-        if: always()
-        run: rm -f ~/.ssh/aws_deploy_key
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$DEPLOY_HEALTHCHECK_URL"
