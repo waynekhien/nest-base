@@ -11,8 +11,10 @@ import { ERROR_RESPONSE } from './common/constant/error-response.constant.js';
 import {
   API_GLOBAL_PREFIX,
   SWAGGER_DOCS_PATH,
+  SWAGGER_NO_CACHE_PATHS,
 } from './common/constant/route-prefix.constant.js';
 import { ServerException } from './common/exception/server.exception.js';
+import { noStoreCacheMiddleware } from './common/middleware/no-store-cache.middleware.js';
 import { formatValidationErrors } from './common/util/format-validation-errors.util.js';
 import { parseCorsOrigins } from './common/util/parse-cors-origins.util.js';
 import { parseTrustProxy } from './common/util/parse-trust-proxy.util.js';
@@ -59,6 +61,8 @@ async function bootstrap() {
   );
 
   if (isSwaggerEnabled) {
+    app.use([...SWAGGER_NO_CACHE_PATHS], noStoreCacheMiddleware);
+
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Nest Base API')
       .setDescription('Tài liệu API cho dự án NestJS Base')
