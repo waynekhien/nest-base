@@ -68,7 +68,7 @@ jobs:
           key: ${{ secrets.AWS_EC2_SSH_KEY }}
           script_stop: true
           script: |
-            cd /opt/waynekhien
+            cd /opt/waynekhien/be
             docker compose pull api
             docker compose run --rm api npm run migration:run:prod
             docker compose up -d --no-deps api
