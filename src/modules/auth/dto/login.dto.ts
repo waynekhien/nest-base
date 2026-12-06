@@ -5,6 +5,7 @@ import {
   EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
 } from '../../../common/constant/user.constant.js';
+import { VALIDATION_MESSAGE } from '../../../common/constant/validation-message.constant.js';
 
 export class LoginDto {
   @ApiProperty({
@@ -14,8 +15,8 @@ export class LoginDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  @IsEmail()
-  @MaxLength(EMAIL_MAX_LENGTH)
+  @IsEmail({}, { message: VALIDATION_MESSAGE.EMAIL_INVALID })
+  @MaxLength(EMAIL_MAX_LENGTH, { message: VALIDATION_MESSAGE.EMAIL_MAX_LENGTH })
   email: string;
 
   @ApiProperty({
@@ -23,8 +24,10 @@ export class LoginDto {
     description: 'Mật khẩu tài khoản',
     maxLength: PASSWORD_MAX_LENGTH,
   })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(PASSWORD_MAX_LENGTH)
+  @IsString({ message: VALIDATION_MESSAGE.PASSWORD_STRING })
+  @IsNotEmpty({ message: VALIDATION_MESSAGE.PASSWORD_REQUIRED })
+  @MaxLength(PASSWORD_MAX_LENGTH, {
+    message: VALIDATION_MESSAGE.PASSWORD_MAX_LENGTH,
+  })
   password: string;
 }

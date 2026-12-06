@@ -18,6 +18,7 @@ import { convertErrorToObject } from '../util/convert-error-to-object.util.js';
 
 const FALLBACK_ERROR_CODE = 'http_error';
 const UNKNOWN_REQUEST_ID = 'unknown';
+const NEST_ROUTE_NOT_FOUND_PREFIX = 'Cannot ';
 
 type HttpErrorBody = Pick<HttpErrorResponseDto, keyof HttpErrorResponseDto>;
 
@@ -63,6 +64,23 @@ export class AllExceptionFilter implements ExceptionFilter {
     const rawResponse = exception.getResponse();
     const responseObject: Record<string, unknown> =
       typeof rawResponse === 'object' ? { ...rawResponse } : {};
+    const extractedMessage = this.extractMessage(
+      rawResponse,
+      responseObject,
+      exception,
+    );
+
+    if (
+      !(exception instanceof ServerException) &&
+      statusCode === HttpStatus.NOT_FOUND &&
+      typeof extractedMessage === 'string' &&
+      extractedMessage.startsWith(NEST_ROUTE_NOT_FOUND_PREFIX)
+    ) {
+      return {
+        success: false,
+        ...ERROR_RESPONSE.RESOURCE_NOT_FOUND,
+      };
+    }
 
     return {
       success: false,
@@ -71,7 +89,7 @@ export class AllExceptionFilter implements ExceptionFilter {
         typeof responseObject.errorCode === 'string'
           ? responseObject.errorCode
           : this.resolveErrorCodeFromStatus(statusCode),
-      message: this.extractMessage(rawResponse, responseObject, exception),
+      message: extractedMessage,
       details:
         exception instanceof ServerException ? exception.details : undefined,
     };

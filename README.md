@@ -211,7 +211,7 @@ docker compose --profile prod exec app node node_modules/typeorm/cli.js migratio
 ```json
 {
   "success": true,
-  "message": "Request successful",
+  "message": "Yêu cầu thành công",
   "data": {},
   "meta": {
     "page": 1,
@@ -229,7 +229,7 @@ docker compose --profile prod exec app node node_modules/typeorm/cli.js migratio
   "success": false,
   "statusCode": 403,
   "errorCode": "resource_forbidden",
-  "message": "Access denied",
+  "message": "Bạn không có quyền thực hiện thao tác này",
   "timestamp": "2026-12-01T14:00:00.000Z"
 }
 ```

@@ -4,6 +4,7 @@ import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_STRENGTH_PATTERN,
 } from '../constant/user.constant.js';
+import { VALIDATION_MESSAGE } from '../constant/validation-message.constant.js';
 
 export function IsValidPassword(
   validationOptions?: ValidationOptions,
@@ -14,7 +15,7 @@ export function IsValidPassword(
       target: target.constructor,
       propertyName: String(propertyName),
       options: {
-        message: `Password must be at least ${PASSWORD_MIN_LENGTH} characters, at most ${PASSWORD_MAX_BYTES} UTF-8 bytes, contain uppercase, lowercase, and a digit, without leading or trailing spaces`,
+        message: VALIDATION_MESSAGE.PASSWORD_STRENGTH,
         ...validationOptions,
       },
       validator: {

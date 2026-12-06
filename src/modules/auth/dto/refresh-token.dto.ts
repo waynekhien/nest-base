@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString } from 'class-validator';
+import { VALIDATION_MESSAGE } from '../../../common/constant/validation-message.constant.js';
 
 export class RefreshTokenDto {
   @ApiProperty({
@@ -7,7 +8,7 @@ export class RefreshTokenDto {
     description:
       'Refresh token được cấp khi đăng nhập hoặc lần làm mới gần nhất',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsString({ message: VALIDATION_MESSAGE.REFRESH_TOKEN_STRING })
+  @IsNotEmpty({ message: VALIDATION_MESSAGE.REFRESH_TOKEN_REQUIRED })
   refreshToken: string;
 }

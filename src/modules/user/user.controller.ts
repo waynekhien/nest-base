@@ -6,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -32,6 +31,7 @@ import { HttpErrorResponseDto } from '../../common/dto/http-error-response.dto.j
 import { PaginationResponseDto } from '../../common/dto/pagination-response.dto.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { PermissionCode } from '../../common/enum/permission-code.enum.js';
+import { ParseUuidParamPipe } from '../../common/pipe/parse-uuid-param.pipe.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { FindUsersQueryDto } from './dto/find-users-query.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
@@ -88,7 +88,7 @@ export class UserController {
     type: HttpErrorResponseDto,
   })
   async findOne(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUuidParamPipe) id: string,
   ): Promise<UserResponseDto> {
     return this.userService.findOne(id);
   }
@@ -106,7 +106,7 @@ export class UserController {
     type: HttpErrorResponseDto,
   })
   async update(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUuidParamPipe) id: string,
     @Body() updateUserDto: UpdateUserDto,
   ): Promise<UserResponseDto> {
     return this.userService.update(id, updateUserDto);
@@ -126,7 +126,7 @@ export class UserController {
     type: HttpErrorResponseDto,
   })
   async remove(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUuidParamPipe) id: string,
     @CurrentUser() currentUser: UserResponseDto,
   ): Promise<void> {
     return this.userService.remove(id, currentUser.id);

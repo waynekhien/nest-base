@@ -14,6 +14,7 @@ import {
   PHONE_MAX_LENGTH,
   PHONE_PATTERN,
 } from '../../../common/constant/user.constant.js';
+import { VALIDATION_MESSAGE } from '../../../common/constant/validation-message.constant.js';
 import { UserGender } from '../../../common/enum/user-gender.enum.js';
 
 export class UpdateProfileDto {
@@ -26,9 +27,9 @@ export class UpdateProfileDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(NAME_MAX_LENGTH)
+  @IsString({ message: VALIDATION_MESSAGE.NAME_STRING })
+  @IsNotEmpty({ message: VALIDATION_MESSAGE.NAME_REQUIRED })
+  @MaxLength(NAME_MAX_LENGTH, { message: VALIDATION_MESSAGE.NAME_MAX_LENGTH })
   name?: string;
 
   @ApiPropertyOptional({
@@ -38,7 +39,7 @@ export class UpdateProfileDto {
     description: 'Mô tả ngắn về bản thân (truyền null để xóa mô tả)',
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: VALIDATION_MESSAGE.DESCRIPTION_STRING })
   description?: string | null;
 
   @ApiPropertyOptional({
@@ -52,7 +53,7 @@ export class UpdateProfileDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  @IsEnum(UserGender)
+  @IsEnum(UserGender, { message: VALIDATION_MESSAGE.GENDER_INVALID })
   gender?: UserGender | null;
 
   @ApiPropertyOptional({
@@ -66,8 +67,8 @@ export class UpdateProfileDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
-  @IsString()
-  @MaxLength(PHONE_MAX_LENGTH)
+  @IsString({ message: VALIDATION_MESSAGE.PHONE_STRING })
+  @MaxLength(PHONE_MAX_LENGTH, { message: VALIDATION_MESSAGE.PHONE_MAX_LENGTH })
   @Matches(PHONE_PATTERN, {
     message: PHONE_INVALID_MESSAGE,
   })

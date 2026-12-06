@@ -1,12 +1,16 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { ERROR_RESPONSE } from '../../common/constant/error-response.constant.js';
+import { ServerException } from '../../common/exception/server.exception.js';
 import type { EnvConfig } from '../../config/env.validation.js';
 import { HealthResponseDto } from './dto/health-response.dto.js';
-import { PingResponseDto } from './dto/ping-response.dto.js';
 
-const PING_RESPONSE_MESSAGE = 'pong';
+const DATABASE_NOT_INITIALIZED_MESSAGE =
+  'Kết nối cơ sở dữ liệu chưa được khởi tạo';
+const DATABASE_HEALTH_CHECK_FAILED_MESSAGE =
+  'Kiểm tra kết nối cơ sở dữ liệu thất bại';
 
 @Injectable()
 export class HealthService {
@@ -16,26 +20,24 @@ export class HealthService {
     private readonly dataSource: DataSource,
   ) {}
 
-  ping(): PingResponseDto {
-    return {
-      message: PING_RESPONSE_MESSAGE,
-      timestamp: new Date().toISOString(),
-    };
-  }
-
   async check(): Promise<HealthResponseDto> {
     if (!this.dataSource.isInitialized) {
-      throw new ServiceUnavailableException(
-        'Database connection is not initialized',
-      );
+      throw ServerException.fromErrorResponse({
+        ...ERROR_RESPONSE.SERVICE_UNAVAILABLE,
+        message: DATABASE_NOT_INITIALIZED_MESSAGE,
+      });
     }
 
     try {
       await this.dataSource.query('SELECT 1');
     } catch (error: unknown) {
-      throw new ServiceUnavailableException('Database health check failed', {
-        cause: error,
-      });
+      throw ServerException.fromErrorResponse(
+        {
+          ...ERROR_RESPONSE.SERVICE_UNAVAILABLE,
+          message: DATABASE_HEALTH_CHECK_FAILED_MESSAGE,
+        },
+        { cause: error },
+      );
     }
 
     return {

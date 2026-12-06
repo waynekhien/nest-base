@@ -1,4 +1,17 @@
-import type { ValidationError } from 'class-validator';
+import { ValidationTypes, type ValidationError } from 'class-validator';
+import { buildNonWhitelistedPropertyMessage } from '../constant/validation-message.constant.js';
+
+function formatConstraintMessage(
+  constraintKey: string,
+  message: string,
+  propertyPath: string,
+): string {
+  if (constraintKey === ValidationTypes.WHITELIST) {
+    return buildNonWhitelistedPropertyMessage(propertyPath);
+  }
+
+  return message;
+}
 
 export function formatValidationErrors(
   errors: ValidationError[],
@@ -12,7 +25,10 @@ export function formatValidationErrors(
       : error.property;
 
     if (error.constraints) {
-      formattedErrors[propertyPath] = Object.values(error.constraints);
+      formattedErrors[propertyPath] = Object.entries(error.constraints).map(
+        ([constraintKey, message]) =>
+          formatConstraintMessage(constraintKey, message, propertyPath),
+      );
     }
 
     if (error.children?.length) {

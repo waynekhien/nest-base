@@ -22,6 +22,7 @@ import {
   PHONE_MAX_LENGTH,
   PHONE_PATTERN,
 } from '../../../common/constant/user.constant.js';
+import { VALIDATION_MESSAGE } from '../../../common/constant/validation-message.constant.js';
 import { IsValidPassword } from '../../../common/decorator/is-valid-password.decorator.js';
 import { UserGender } from '../../../common/enum/user-gender.enum.js';
 import { normalizeStringArray } from '../../../common/util/normalize-string-array.util.js';
@@ -34,17 +35,17 @@ export class CreateUserDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  @IsEmail()
-  @MaxLength(EMAIL_MAX_LENGTH)
+  @IsEmail({}, { message: VALIDATION_MESSAGE.EMAIL_INVALID })
+  @MaxLength(EMAIL_MAX_LENGTH, { message: VALIDATION_MESSAGE.EMAIL_MAX_LENGTH })
   email: string;
 
   @ApiProperty({ example: 'Khien Nguyen', description: 'Tên hiển thị' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(NAME_MAX_LENGTH)
+  @IsString({ message: VALIDATION_MESSAGE.NAME_STRING })
+  @IsNotEmpty({ message: VALIDATION_MESSAGE.NAME_REQUIRED })
+  @MaxLength(NAME_MAX_LENGTH, { message: VALIDATION_MESSAGE.NAME_MAX_LENGTH })
   name: string;
 
   @ApiProperty({
@@ -54,7 +55,7 @@ export class CreateUserDto {
     minLength: PASSWORD_MIN_LENGTH,
     maxLength: PASSWORD_MAX_BYTES,
   })
-  @IsString()
+  @IsString({ message: VALIDATION_MESSAGE.PASSWORD_STRING })
   @IsValidPassword()
   password: string;
 
@@ -65,7 +66,7 @@ export class CreateUserDto {
     description: 'Mô tả ngắn về người dùng',
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: VALIDATION_MESSAGE.DESCRIPTION_STRING })
   description?: string | null;
 
   @ApiPropertyOptional({
@@ -79,7 +80,7 @@ export class CreateUserDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  @IsEnum(UserGender)
+  @IsEnum(UserGender, { message: VALIDATION_MESSAGE.GENDER_INVALID })
   gender?: UserGender | null;
 
   @ApiPropertyOptional({
@@ -93,8 +94,8 @@ export class CreateUserDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
-  @IsString()
-  @MaxLength(PHONE_MAX_LENGTH)
+  @IsString({ message: VALIDATION_MESSAGE.PHONE_STRING })
+  @MaxLength(PHONE_MAX_LENGTH, { message: VALIDATION_MESSAGE.PHONE_MAX_LENGTH })
   @Matches(PHONE_PATTERN, {
     message: PHONE_INVALID_MESSAGE,
   })
@@ -106,7 +107,7 @@ export class CreateUserDto {
     description: 'Trạng thái hoạt động của tài khoản',
   })
   @IsOptional()
-  @IsBoolean()
+  @IsBoolean({ message: VALIDATION_MESSAGE.IS_ACTIVE_BOOLEAN })
   isActive?: boolean;
 
   @ApiPropertyOptional({
@@ -117,9 +118,9 @@ export class CreateUserDto {
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => normalizeStringArray(value))
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayUnique()
-  @IsString({ each: true })
+  @IsArray({ message: VALIDATION_MESSAGE.ROLE_CODES_ARRAY })
+  @ArrayMinSize(1, { message: VALIDATION_MESSAGE.ROLE_CODES_MIN_SIZE })
+  @ArrayUnique({ message: VALIDATION_MESSAGE.ROLE_CODES_UNIQUE })
+  @IsString({ each: true, message: VALIDATION_MESSAGE.ROLE_CODES_ITEM_STRING })
   roleCodes?: string[];
 }

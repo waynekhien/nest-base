@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import { ROLE_CODE_MAX_LENGTH } from '../../../common/constant/rbac.constant.js';
 import { EMAIL_MAX_LENGTH } from '../../../common/constant/user.constant.js';
+import { VALIDATION_MESSAGE } from '../../../common/constant/validation-message.constant.js';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js';
 import { UserGender } from '../../../common/enum/user-gender.enum.js';
 
@@ -35,8 +36,10 @@ export class FindUsersQueryDto extends PaginationQueryDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
-  @IsString()
-  @MaxLength(EMAIL_MAX_LENGTH)
+  @IsString({ message: VALIDATION_MESSAGE.SEARCH_STRING })
+  @MaxLength(EMAIL_MAX_LENGTH, {
+    message: VALIDATION_MESSAGE.SEARCH_MAX_LENGTH,
+  })
   search?: string;
 
   @ApiPropertyOptional({
@@ -48,7 +51,7 @@ export class FindUsersQueryDto extends PaginationQueryDto {
   @Transform(({ value }: { value: unknown }) =>
     transformOptionalQueryBoolean(value),
   )
-  @IsBoolean()
+  @IsBoolean({ message: VALIDATION_MESSAGE.IS_ACTIVE_BOOLEAN })
   isActive?: boolean;
 
   @ApiPropertyOptional({
@@ -60,8 +63,10 @@ export class FindUsersQueryDto extends PaginationQueryDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  @IsString()
-  @MaxLength(ROLE_CODE_MAX_LENGTH)
+  @IsString({ message: VALIDATION_MESSAGE.ROLE_FILTER_STRING })
+  @MaxLength(ROLE_CODE_MAX_LENGTH, {
+    message: VALIDATION_MESSAGE.ROLE_FILTER_MAX_LENGTH,
+  })
   role?: string;
 
   @ApiPropertyOptional({
@@ -74,6 +79,6 @@ export class FindUsersQueryDto extends PaginationQueryDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  @IsEnum(UserGender)
+  @IsEnum(UserGender, { message: VALIDATION_MESSAGE.GENDER_INVALID })
   gender?: UserGender;
 }

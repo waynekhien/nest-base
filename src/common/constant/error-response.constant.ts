@@ -12,104 +12,103 @@ export const ERROR_RESPONSE = {
   INTERNAL_SERVER_ERROR: {
     statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
     errorCode: ServerExceptionType.INTERNAL_SERVER_ERROR,
-    message: 'Internal Server Error',
+    message: 'Lỗi hệ thống, vui lòng thử lại sau',
   },
   BAD_REQUEST: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.BAD_REQUEST,
-    message: 'Bad Request',
+    message: 'Yêu cầu không hợp lệ',
   },
   UNAUTHORIZED: {
     statusCode: HttpStatus.UNAUTHORIZED,
     errorCode: ServerExceptionType.UNAUTHORIZED,
-    message: 'Authentication required',
+    message: 'Bạn cần đăng nhập để thực hiện thao tác này',
   },
   RESOURCE_FORBIDDEN: {
     statusCode: HttpStatus.FORBIDDEN,
     errorCode: ServerExceptionType.RESOURCE_FORBIDDEN,
-    message: 'Access denied',
+    message: 'Bạn không có quyền thực hiện thao tác này',
   },
   RESOURCE_NOT_FOUND: {
     statusCode: HttpStatus.NOT_FOUND,
     errorCode: ServerExceptionType.RESOURCE_NOT_FOUND,
-    message: 'Resource not found',
+    message: 'Không tìm thấy tài nguyên yêu cầu',
   },
   TOO_MANY_REQUESTS: {
     statusCode: HttpStatus.TOO_MANY_REQUESTS,
     errorCode: ServerExceptionType.TOO_MANY_REQUESTS,
-    message: 'Too many requests, please try again later',
+    message: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút',
   },
   SERVICE_UNAVAILABLE: {
     statusCode: HttpStatus.SERVICE_UNAVAILABLE,
     errorCode: ServerExceptionType.SERVICE_UNAVAILABLE,
-    message: 'Service unavailable',
+    message: 'Dịch vụ tạm thời không khả dụng, vui lòng thử lại sau',
   },
   REQUEST_PAYLOAD_VALIDATION_ERROR: {
     statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
     errorCode: ServerExceptionType.REQUEST_PAYLOAD_VALIDATION_ERROR,
-    message: 'Invalid request payload data',
+    message: 'Dữ liệu gửi lên chưa hợp lệ, vui lòng kiểm tra lại',
   },
   // Authentication & User
   INVALID_CREDENTIALS: {
     statusCode: HttpStatus.UNAUTHORIZED,
     errorCode: ServerExceptionType.INVALID_CREDENTIALS,
-    message:
-      'Incorrect username or password. Please check your credentials and try again',
+    message: 'Email hoặc mật khẩu không chính xác',
   },
   INVALID_CURRENT_PASSWORD: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.INVALID_CURRENT_PASSWORD,
-    message: 'Current password is incorrect',
+    message: 'Mật khẩu hiện tại không chính xác',
   },
   PASSWORD_UNCHANGED: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.PASSWORD_UNCHANGED,
-    message: 'New password must be different from current password',
+    message: 'Mật khẩu mới phải khác mật khẩu hiện tại',
   },
   INVALID_REFRESH_TOKEN: {
     statusCode: HttpStatus.UNAUTHORIZED,
     errorCode: ServerExceptionType.INVALID_REFRESH_TOKEN,
-    message: 'Invalid or expired refresh token',
+    message: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
   },
   USER_NOT_FOUND: {
     statusCode: HttpStatus.NOT_FOUND,
     errorCode: ServerExceptionType.USER_NOT_FOUND,
-    message: 'User not found',
+    message: 'Không tìm thấy thông tin tài khoản',
   },
   USER_ALREADY_EXISTS: {
     statusCode: HttpStatus.CONFLICT,
     errorCode: ServerExceptionType.USER_ALREADY_EXISTS,
-    message: 'Unable to create account with provided credentials',
+    message: 'Email này đã được sử dụng',
   },
   USER_DEACTIVATED: {
     statusCode: HttpStatus.FORBIDDEN,
     errorCode: ServerExceptionType.USER_DEACTIVATED,
-    message: 'Account access denied',
+    message: 'Tài khoản của bạn đã bị vô hiệu hóa',
   },
   CANNOT_DELETE_SELF: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.CANNOT_DELETE_SELF,
-    message: 'You cannot delete your own account',
+    message: 'Bạn không thể tự xóa tài khoản của chính mình',
   },
   // Roles & Permissions
   ROLE_NOT_FOUND: {
     statusCode: HttpStatus.NOT_FOUND,
     errorCode: ServerExceptionType.ROLE_NOT_FOUND,
-    message: 'Role not found',
+    message: 'Không tìm thấy vai trò',
   },
   ROLE_ALREADY_EXISTS: {
     statusCode: HttpStatus.CONFLICT,
     errorCode: ServerExceptionType.ROLE_ALREADY_EXISTS,
-    message: 'Role code already exists',
+    message: 'Mã vai trò đã tồn tại',
   },
   SYSTEM_ROLE_PROTECTED: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.SYSTEM_ROLE_PROTECTED,
-    message: 'System role cannot be modified or deleted',
+    message: 'Không thể chỉnh sửa hoặc xóa vai trò mặc định của hệ thống',
   },
   PERMISSION_NOT_FOUND: {
     statusCode: HttpStatus.NOT_FOUND,
     errorCode: ServerExceptionType.PERMISSION_NOT_FOUND,
-    message: 'One or more permissions were not found',
+    message: 'Không tìm thấy một hoặc nhiều quyền được chọn',
   },
 } as const satisfies Record<string, ErrorResponseDefinition>;

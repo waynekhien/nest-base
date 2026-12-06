@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Cron } from '@nestjs/schedule';
@@ -376,8 +372,9 @@ export class AuthService {
       !('exp' in decoded) ||
       typeof decoded.exp !== 'number'
     ) {
-      throw new InternalServerErrorException(
-        'Failed to extract refresh token expiration',
+      this.logger.error('Failed to extract refresh token expiration');
+      throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.INTERNAL_SERVER_ERROR,
       );
     }
 

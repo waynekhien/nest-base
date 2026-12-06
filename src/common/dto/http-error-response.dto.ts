@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ERROR_RESPONSE } from '../constant/error-response.constant.js';
 
 export class HttpErrorResponseDto {
   @ApiProperty({
@@ -11,14 +12,14 @@ export class HttpErrorResponseDto {
   statusCode: number;
 
   @ApiProperty({
-    example: 'user_not_found',
+    example: ERROR_RESPONSE.USER_NOT_FOUND.errorCode,
     description: 'Mã lỗi để client xử lý theo nghiệp vụ',
   })
   errorCode: string;
 
   @ApiProperty({
     oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
-    example: 'User not found',
+    example: ERROR_RESPONSE.USER_NOT_FOUND.message,
     description: 'Thông điệp lỗi',
   })
   message: string | string[];

@@ -14,6 +14,7 @@ import {
   ROLE_CODE_PATTERN,
   ROLE_NAME_MAX_LENGTH,
 } from '../../../common/constant/rbac.constant.js';
+import { VALIDATION_MESSAGE } from '../../../common/constant/validation-message.constant.js';
 import { normalizeStringArray } from '../../../common/util/normalize-string-array.util.js';
 
 export class CreateRoleDto {
@@ -25,12 +26,13 @@ export class CreateRoleDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(ROLE_CODE_MAX_LENGTH)
+  @IsString({ message: VALIDATION_MESSAGE.ROLE_CODE_STRING })
+  @IsNotEmpty({ message: VALIDATION_MESSAGE.ROLE_CODE_REQUIRED })
+  @MaxLength(ROLE_CODE_MAX_LENGTH, {
+    message: VALIDATION_MESSAGE.ROLE_CODE_MAX_LENGTH,
+  })
   @Matches(ROLE_CODE_PATTERN, {
-    message:
-      'code must start with a lowercase letter and contain only lowercase letters, numbers, underscores, or hyphens',
+    message: VALIDATION_MESSAGE.ROLE_CODE_INVALID,
   })
   code: string;
 
@@ -42,9 +44,11 @@ export class CreateRoleDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(ROLE_NAME_MAX_LENGTH)
+  @IsString({ message: VALIDATION_MESSAGE.ROLE_NAME_STRING })
+  @IsNotEmpty({ message: VALIDATION_MESSAGE.ROLE_NAME_REQUIRED })
+  @MaxLength(ROLE_NAME_MAX_LENGTH, {
+    message: VALIDATION_MESSAGE.ROLE_NAME_MAX_LENGTH,
+  })
   name: string;
 
   @ApiPropertyOptional({
@@ -54,7 +58,7 @@ export class CreateRoleDto {
     description: 'Mô tả ngắn về vai trò',
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: VALIDATION_MESSAGE.DESCRIPTION_STRING })
   description?: string | null;
 
   @ApiPropertyOptional({
@@ -64,8 +68,11 @@ export class CreateRoleDto {
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => normalizeStringArray(value))
-  @IsArray()
-  @ArrayUnique()
-  @IsString({ each: true })
+  @IsArray({ message: VALIDATION_MESSAGE.PERMISSION_CODES_ARRAY })
+  @ArrayUnique({ message: VALIDATION_MESSAGE.PERMISSION_CODES_UNIQUE })
+  @IsString({
+    each: true,
+    message: VALIDATION_MESSAGE.PERMISSION_CODES_ITEM_STRING,
+  })
   permissionCodes?: string[];
 }

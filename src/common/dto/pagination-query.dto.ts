@@ -8,6 +8,7 @@ import {
   MIN_PAGE,
   MIN_PAGE_SIZE,
 } from '../constant/pagination.constant.js';
+import { VALIDATION_MESSAGE } from '../constant/validation-message.constant.js';
 
 export class PaginationQueryDto {
   @ApiPropertyOptional({
@@ -19,8 +20,8 @@ export class PaginationQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(MIN_PAGE)
+  @IsInt({ message: VALIDATION_MESSAGE.PAGE_INT })
+  @Min(MIN_PAGE, { message: VALIDATION_MESSAGE.PAGE_MIN })
   page: number = DEFAULT_PAGE;
 
   @ApiPropertyOptional({
@@ -33,8 +34,8 @@ export class PaginationQueryDto {
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(MIN_PAGE_SIZE)
-  @Max(MAX_PAGE_SIZE)
+  @IsInt({ message: VALIDATION_MESSAGE.PAGE_SIZE_INT })
+  @Min(MIN_PAGE_SIZE, { message: VALIDATION_MESSAGE.PAGE_SIZE_MIN })
+  @Max(MAX_PAGE_SIZE, { message: VALIDATION_MESSAGE.PAGE_SIZE_MAX })
   pageSize: number = DEFAULT_PAGE_SIZE;
 }

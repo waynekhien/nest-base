@@ -6,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
 } from '@nestjs/common';
@@ -28,6 +27,7 @@ import {
 import { RequirePermissions } from '../../common/decorator/permissions.decorator.js';
 import { HttpErrorResponseDto } from '../../common/dto/http-error-response.dto.js';
 import { PermissionCode } from '../../common/enum/permission-code.enum.js';
+import { ParseUuidParamPipe } from '../../common/pipe/parse-uuid-param.pipe.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
 import { PermissionResponseDto } from './dto/permission-response.dto.js';
 import { RoleResponseDto } from './dto/role-response.dto.js';
@@ -73,7 +73,7 @@ export class RoleController {
     type: HttpErrorResponseDto,
   })
   async findOne(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUuidParamPipe) id: string,
   ): Promise<RoleResponseDto> {
     return this.roleService.findOne(id);
   }
@@ -109,7 +109,7 @@ export class RoleController {
     type: HttpErrorResponseDto,
   })
   async update(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUuidParamPipe) id: string,
     @Body() updateRoleDto: UpdateRoleDto,
   ): Promise<RoleResponseDto> {
     return this.roleService.update(id, updateRoleDto);
@@ -128,7 +128,7 @@ export class RoleController {
     description: 'Không thể xóa vai trò mặc định của hệ thống',
     type: HttpErrorResponseDto,
   })
-  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+  async remove(@Param('id', ParseUuidParamPipe) id: string): Promise<void> {
     return this.roleService.remove(id);
   }
 }

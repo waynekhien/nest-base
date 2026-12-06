@@ -9,7 +9,6 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../../common/decorator/public.decorator.js';
 import { RawResponse } from '../../common/decorator/raw-response.decorator.js';
 import { HealthResponseDto } from './dto/health-response.dto.js';
-import { PingResponseDto } from './dto/ping-response.dto.js';
 import { HealthService } from './health.service.js';
 
 @ApiTags('Public - Health')
@@ -19,20 +18,6 @@ import { HealthService } from './health.service.js';
 @Controller('health')
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
-
-  @Get('ping')
-  @ApiOperation({
-    summary: 'Kiểm tra phản hồi nhanh từ API server',
-    description:
-      'Trả về chuỗi pong cùng thời gian hiện tại của server mà không truy vấn cơ sở dữ liệu.',
-  })
-  @ApiOkResponse({
-    description: 'Server phản hồi thành công',
-    type: PingResponseDto,
-  })
-  ping(): PingResponseDto {
-    return this.healthService.ping();
-  }
 
   @Get()
   @ApiOperation({

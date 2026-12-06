@@ -28,7 +28,7 @@ Tài liệu đặc tả tổng quan kiến trúc xác thực, danh sách đầu 
 ```json
 {
   "success": true,
-  "message": "Request successful",
+  "message": "Yêu cầu thành công",
   "data": {}
 }
 ```
@@ -40,11 +40,11 @@ Tài liệu đặc tả tổng quan kiến trúc xác thực, danh sách đầu 
   "success": false,
   "statusCode": 422,
   "errorCode": "request_payload_validation_error",
-  "message": "Invalid request payload data",
+  "message": "Dữ liệu gửi lên chưa hợp lệ, vui lòng kiểm tra lại",
   "details": {
-    "email": ["email must be an email"],
+    "email": ["Email không đúng định dạng"],
     "phone": [
-      "Phone number must contain 7 to 20 digits, may start with +, and may use single spaces or hyphens as separators"
+      "Số điện thoại không hợp lệ (7–20 chữ số, có thể bắt đầu bằng +)"
     ]
   },
   "timestamp": "2026-12-04T13:30:00.000Z"
@@ -141,7 +141,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 ```json
 {
   "success": true,
-  "message": "Request successful",
+  "message": "Yêu cầu thành công",
   "data": {
     "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
@@ -202,7 +202,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 ```json
 {
   "success": true,
-  "message": "Request successful",
+  "message": "Yêu cầu thành công",
   "data": {
     "id": "3f1c2a4e-8b7d-4c1a-9e0f-5a6b7c8d9e10",
     "email": "member@example.com",
@@ -301,7 +301,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 ```json
 {
   "success": true,
-  "message": "Request successful",
+  "message": "Yêu cầu thành công",
   "data": {
     "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
@@ -346,16 +346,16 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 
 | HTTP Status | `errorCode` | Thông điệp mặc định (`message`) | Ngữ cảnh phát sinh |
 | :---: | :--- | :--- | :--- |
-| `400` | `invalid_current_password` | `Current password is incorrect` | Nhập sai mật khẩu hiện tại khi gọi `PATCH /auth/change-password` |
-| `400` | `password_unchanged` | `New password must be different from current password` | Mật khẩu mới trùng mật khẩu cũ khi đổi mật khẩu |
-| `401` | `unauthorized` | `Authentication required` | Thiếu header `Authorization`, access token sai/hết hạn hoặc user không còn tồn tại |
-| `401` | `invalid_credentials` | `Incorrect username or password. Please check your credentials and try again` | Sai email hoặc mật khẩu khi đăng nhập |
-| `401` | `invalid_refresh_token` | `Invalid or expired refresh token` | Refresh token sai, hết hạn, không thuộc user hiện tại hoặc bị tái sử dụng (reuse detected) |
-| `403` | `user_deactivated` | `Account access denied` | Tài khoản đã bị vô hiệu hóa (`isActive = false`) |
-| `404` | `user_not_found` | `User not found` | Không tìm thấy bản ghi người dùng khi cập nhật |
-| `409` | `user_already_exists` | `Unable to create account with provided credentials` | Email đăng ký đã tồn tại trong hệ thống |
-| `422` | `request_payload_validation_error` | `Invalid request payload data` | Payload sai định dạng, thiếu trường bắt buộc hoặc chứa trường không khai báo trong DTO |
-| `429` | `too_many_requests` | `Too many requests, please try again later` | Vượt ngưỡng rate limit của endpoint |
+| `400` | `invalid_current_password` | `Mật khẩu hiện tại không chính xác` | Nhập sai mật khẩu hiện tại khi gọi `PATCH /auth/change-password` |
+| `400` | `password_unchanged` | `Mật khẩu mới phải khác mật khẩu hiện tại` | Mật khẩu mới trùng mật khẩu cũ khi đổi mật khẩu |
+| `401` | `unauthorized` | `Bạn cần đăng nhập để thực hiện thao tác này` | Thiếu header `Authorization`, access token sai/hết hạn hoặc user không còn tồn tại |
+| `401` | `invalid_credentials` | `Email hoặc mật khẩu không chính xác` | Sai email hoặc mật khẩu khi đăng nhập |
+| `401` | `invalid_refresh_token` | `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại` | Refresh token sai, hết hạn, không thuộc user hiện tại hoặc bị tái sử dụng (reuse detected) |
+| `403` | `user_deactivated` | `Tài khoản của bạn đã bị vô hiệu hóa` | Tài khoản đã bị vô hiệu hóa (`isActive = false`) |
+| `404` | `user_not_found` | `Không tìm thấy thông tin tài khoản` | Không tìm thấy bản ghi người dùng khi cập nhật |
+| `409` | `user_already_exists` | `Email này đã được sử dụng` | Email đăng ký đã tồn tại trong hệ thống |
+| `422` | `request_payload_validation_error` | `Dữ liệu gửi lên chưa hợp lệ, vui lòng kiểm tra lại` | Payload sai định dạng, thiếu trường bắt buộc hoặc chứa trường không khai báo trong DTO |
+| `429` | `too_many_requests` | `Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút` | Vượt ngưỡng rate limit của endpoint |
 
 ---
 
