@@ -21,7 +21,6 @@ export class DatabaseModule {
             username: config.get('DB_USERNAME', { infer: true }),
             password: config.get('DB_PASSWORD', { infer: true }),
             database: config.get('DB_DATABASE', { infer: true }),
-            ssl: config.get('DB_SSL', { infer: true }),
             autoLoadEntities: true,
             synchronize: config.get('DB_SYNCHRONIZE', { infer: true }),
           }),
