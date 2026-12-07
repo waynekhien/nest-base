@@ -20,6 +20,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { RESPONSE_MESSAGE } from '../../common/constant/response.constant.js';
 import {
   AUTH_CHANGE_PASSWORD_THROTTLE,
   AUTH_LOGIN_THROTTLE,
@@ -30,6 +31,7 @@ import { ApiSuccessResponse } from '../../common/decorator/api-success-response.
 import { CurrentRefreshToken } from '../../common/decorator/current-refresh-token.decorator.js';
 import { CurrentUser } from '../../common/decorator/current-user.decorator.js';
 import { Public } from '../../common/decorator/public.decorator.js';
+import { ResponseMessage } from '../../common/decorator/response-message.decorator.js';
 import { HttpErrorResponseDto } from '../../common/dto/http-error-response.dto.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { JwtRefreshGuard } from '../../common/guard/jwt-refresh.guard.js';
@@ -51,6 +53,7 @@ export class AuthController {
   @Public()
   @Throttle({ default: AUTH_REGISTER_THROTTLE })
   @Post('register')
+  @ResponseMessage(RESPONSE_MESSAGE.AUTH_REGISTER_SUCCESS)
   @ApiOperation({
     summary: 'Đăng ký tài khoản mới với vai trò mặc định (user)',
   })
@@ -71,6 +74,7 @@ export class AuthController {
   @Throttle({ default: AUTH_LOGIN_THROTTLE })
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @ResponseMessage(RESPONSE_MESSAGE.AUTH_LOGIN_SUCCESS)
   @ApiOperation({ summary: 'Đăng nhập bằng email và mật khẩu' })
   @ApiSuccessResponse(LoginResponseDto)
   @ApiUnauthorizedResponse({
@@ -94,6 +98,7 @@ export class AuthController {
   @UseGuards(JwtRefreshGuard)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
+  @ResponseMessage(RESPONSE_MESSAGE.AUTH_REFRESH_SUCCESS)
   @ApiOperation({ summary: 'Làm mới access token và refresh token' })
   @ApiSuccessResponse(RefreshTokenResponseDto)
   @ApiUnauthorizedResponse({
@@ -194,6 +199,7 @@ export class AuthController {
 
   @Patch('me')
   @ApiBearerAuth()
+  @ResponseMessage(RESPONSE_MESSAGE.AUTH_UPDATE_PROFILE_SUCCESS)
   @ApiOperation({
     summary:
       'Cập nhật thông tin cá nhân (tên, mô tả, giới tính và số điện thoại)',

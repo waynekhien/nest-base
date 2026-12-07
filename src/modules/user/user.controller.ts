@@ -21,12 +21,14 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { RESPONSE_MESSAGE } from '../../common/constant/response.constant.js';
 import {
   ApiPaginatedResponse,
   ApiSuccessResponse,
 } from '../../common/decorator/api-success-response.decorator.js';
 import { CurrentUser } from '../../common/decorator/current-user.decorator.js';
 import { RequirePermissions } from '../../common/decorator/permissions.decorator.js';
+import { ResponseMessage } from '../../common/decorator/response-message.decorator.js';
 import { HttpErrorResponseDto } from '../../common/dto/http-error-response.dto.js';
 import { PaginationResponseDto } from '../../common/dto/pagination-response.dto.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
@@ -53,6 +55,7 @@ export class UserController {
 
   @Post()
   @RequirePermissions(PermissionCode.USERS_CREATE)
+  @ResponseMessage(RESPONSE_MESSAGE.USER_CREATE_SUCCESS)
   @ApiOperation({ summary: 'Tạo người dùng mới' })
   @ApiSuccessResponse(UserResponseDto, HttpStatus.CREATED)
   @ApiConflictResponse({
@@ -95,6 +98,7 @@ export class UserController {
 
   @Patch(':id')
   @RequirePermissions(PermissionCode.USERS_UPDATE)
+  @ResponseMessage(RESPONSE_MESSAGE.USER_UPDATE_SUCCESS)
   @ApiOperation({ summary: 'Cập nhật người dùng' })
   @ApiSuccessResponse(UserResponseDto)
   @ApiNotFoundResponse({

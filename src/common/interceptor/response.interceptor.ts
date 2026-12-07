@@ -10,6 +10,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DEFAULT_SUCCESS_MESSAGE } from '../constant/response.constant.js';
 import { RAW_RESPONSE_KEY } from '../decorator/raw-response.decorator.js';
+import { RESPONSE_MESSAGE_KEY } from '../decorator/response-message.decorator.js';
 import { SuccessResponseDto } from '../dto/success-response.dto.js';
 import { isPaginatedResult } from '../util/is-paginated-result.util.js';
 
@@ -31,6 +32,12 @@ export class ResponseInterceptor implements NestInterceptor {
       return next.handle();
     }
 
+    const customMessage = this.reflector.getAllAndOverride<string | undefined>(
+      RESPONSE_MESSAGE_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    const successMessage = customMessage ?? DEFAULT_SUCCESS_MESSAGE;
+
     const response = context
       .switchToHttp()
       .getResponse<HttpResponseWithStatusCode>();
@@ -41,16 +48,16 @@ export class ResponseInterceptor implements NestInterceptor {
           return body;
         }
 
-        return this.wrapBody(body);
+        return this.wrapBody(body, successMessage);
       }),
     );
   }
 
-  private wrapBody(body: unknown): SuccessResponseDto {
+  private wrapBody(body: unknown, message: string): SuccessResponseDto {
     if (isPaginatedResult(body)) {
       return {
         success: true,
-        message: DEFAULT_SUCCESS_MESSAGE,
+        message,
         data: body.data,
         meta: body.meta,
       };
@@ -58,7 +65,7 @@ export class ResponseInterceptor implements NestInterceptor {
 
     return {
       success: true,
-      message: DEFAULT_SUCCESS_MESSAGE,
+      message,
       data: body,
     };
   }

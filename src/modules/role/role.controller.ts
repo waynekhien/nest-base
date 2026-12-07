@@ -20,11 +20,13 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { RESPONSE_MESSAGE } from '../../common/constant/response.constant.js';
 import {
   ApiSuccessArrayResponse,
   ApiSuccessResponse,
 } from '../../common/decorator/api-success-response.decorator.js';
 import { RequirePermissions } from '../../common/decorator/permissions.decorator.js';
+import { ResponseMessage } from '../../common/decorator/response-message.decorator.js';
 import { HttpErrorResponseDto } from '../../common/dto/http-error-response.dto.js';
 import { PermissionCode } from '../../common/enum/permission-code.enum.js';
 import { ParseUuidParamPipe } from '../../common/pipe/parse-uuid-param.pipe.js';
@@ -80,6 +82,7 @@ export class RoleController {
 
   @Post()
   @RequirePermissions(PermissionCode.ROLES_CREATE)
+  @ResponseMessage(RESPONSE_MESSAGE.ROLE_CREATE_SUCCESS)
   @ApiOperation({ summary: 'Tạo vai trò tùy chỉnh mới' })
   @ApiSuccessResponse(RoleResponseDto, HttpStatus.CREATED)
   @ApiConflictResponse({
@@ -96,6 +99,7 @@ export class RoleController {
 
   @Patch(':id')
   @RequirePermissions(PermissionCode.ROLES_UPDATE)
+  @ResponseMessage(RESPONSE_MESSAGE.ROLE_UPDATE_SUCCESS)
   @ApiOperation({
     summary: 'Cập nhật thông tin và danh sách quyền của vai trò',
   })
