@@ -100,7 +100,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 | Tài khoản | `PATCH` | `/api/v1/auth/me` | Bearer JWT | 100 req / phút | `200 OK` | Cập nhật thông tin cá nhân (`name`, `description`, `gender`, `phone`) |
 | Tài khoản | `PATCH` | `/api/v1/auth/change-password` | Bearer JWT | 5 req / phút | `204 No Content` | Đổi mật khẩu cá nhân và thu hồi toàn bộ refresh token cũ |
 | Phiên | `POST` | `/api/v1/auth/refresh` | Public + Refresh Token | 20 req / phút | `200 OK` | Làm mới cặp `accessToken` và `refreshToken` (rotation) |
-| Phiên | `POST` | `/api/v1/auth/logout` | Bearer JWT + Refresh Token | 100 req / phút | `204 No Content` | Đăng xuất và thu hồi refresh token hiện tại |
+| Phiên | `POST` | `/api/v1/auth/logout` | Public + Refresh Token | 20 req / phút | `204 No Content` | Đăng xuất và thu hồi refresh token hiện tại |
 | Phiên | `POST` | `/api/v1/auth/logout-all` | Bearer JWT | 100 req / phút | `204 No Content` | Đăng xuất toàn bộ thiết bị (thu hồi mọi refresh token của user) |
 
 > **Phân biệt phạm vi:** Các thao tác quản trị viên tạo/sửa/xóa/tìm kiếm người dùng khác (bao gồm chỉnh sửa `email`, `isActive`, `roleCodes`, lọc `gender`, tìm kiếm theo `email`/`name`/`phone`) nằm riêng tại nhóm `/api/v1/admin/users/*` và yêu cầu quyền RBAC `users.*`.
@@ -314,8 +314,9 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 ---
 
 ### 4.7 Đăng xuất phiên hiện tại — `POST /api/v1/auth/logout`
-- **Xác thực:** `Authorization: Bearer <accessToken>`
-- **Hành vi nghiệp vụ:** Xác thực chữ ký `refreshToken`, đảm bảo `payload.sub === user.id` và khớp `tokenHash` trong DB, sau đó thu hồi bản ghi token đó (atomic update với điều kiện `revokedAt IS NULL`).
+- **Xác thực:** Public (`@Public()`), bảo vệ bởi `JwtRefreshGuard` (đọc và xác thực `refreshToken` từ request body — hoạt động cả khi access token đã hết hạn)
+- **Rate limit:** `20` request / `60` giây
+- **Hành vi nghiệp vụ:** Xác thực chữ ký `refreshToken`, đối chiếu bản ghi theo `tokenId`, `userId` và `tokenHash` trong DB, sau đó thu hồi bản ghi token đó (atomic update với điều kiện `revokedAt IS NULL`, idempotent nếu đã thu hồi).
 
 **Request Body:**
 ```json
@@ -326,7 +327,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 
 **Response:** `204 No Content` (body rỗng).
 
-**Mã lỗi có thể gặp:** `401 unauthorized`, `401 invalid_refresh_token`, `403 user_deactivated`, `422 request_payload_validation_error`.
+**Mã lỗi có thể gặp:** `401 invalid_refresh_token`, `422 request_payload_validation_error`, `429 too_many_requests`.
 
 ---
 

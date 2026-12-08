@@ -24,6 +24,7 @@ import { RESPONSE_MESSAGE } from '../../common/constant/response.constant.js';
 import {
   AUTH_CHANGE_PASSWORD_THROTTLE,
   AUTH_LOGIN_THROTTLE,
+  AUTH_LOGOUT_THROTTLE,
   AUTH_REFRESH_THROTTLE,
   AUTH_REGISTER_THROTTLE,
 } from '../../common/constant/security.constant.js';
@@ -120,20 +121,26 @@ export class AuthController {
     return this.authService.refreshTokens(verifiedToken);
   }
 
+  @Public()
+  @Throttle({ default: AUTH_LOGOUT_THROTTLE })
+  @UseGuards(JwtRefreshGuard)
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'Đăng xuất và thu hồi refresh token hiện tại' })
   @ApiNoContentResponse({ description: 'Đã thu hồi phiên đăng nhập' })
   @ApiUnauthorizedResponse({
-    description: 'Access token hoặc refresh token không hợp lệ',
+    description: 'Refresh token không hợp lệ hoặc đã hết hạn',
+    type: HttpErrorResponseDto,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu đăng xuất trong thời gian ngắn',
     type: HttpErrorResponseDto,
   })
   async logout(
-    @CurrentUser() user: UserResponseDto,
-    @Body() refreshTokenDto: RefreshTokenDto,
+    @Body() _refreshTokenDto: RefreshTokenDto,
+    @CurrentRefreshToken() verifiedToken: VerifiedRefreshToken,
   ): Promise<void> {
-    return this.authService.logout(user.id, refreshTokenDto.refreshToken);
+    return this.authService.logout(verifiedToken);
   }
 
   @Post('logout-all')

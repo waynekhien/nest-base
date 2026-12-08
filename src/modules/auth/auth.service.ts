@@ -25,7 +25,6 @@ import type { JwtAccessPayload } from '../../common/interface/jwt-access-payload
 import type { JwtRefreshPayload } from '../../common/interface/jwt-refresh-payload.interface.js';
 import type { VerifiedRefreshToken } from '../../common/interface/verified-refresh-token.interface.js';
 import { hashToken } from '../../common/util/hash-token.util.js';
-import { isJwtRefreshPayload } from '../../common/util/is-jwt-refresh-payload.util.js';
 import { mapUserToResponseDto } from '../../common/util/map-user-to-response.util.js';
 import { verifyPassword } from '../../common/util/verify-password.util.js';
 import { verifyTokenHash } from '../../common/util/verify-token-hash.util.js';
@@ -143,23 +142,15 @@ export class AuthService {
     return outcome.tokens;
   }
 
-  async logout(userId: string, refreshToken: string): Promise<void> {
-    const payload = await this.verifyRefreshToken(refreshToken);
-
-    if (payload.sub !== userId) {
-      throw ServerException.fromErrorResponse(
-        ERROR_RESPONSE.INVALID_REFRESH_TOKEN,
-      );
-    }
-
+  async logout(verifiedToken: VerifiedRefreshToken): Promise<void> {
     const tokenRecord = await this.refreshTokenRepository.findOne({
-      where: { id: payload.jti },
+      where: { id: verifiedToken.tokenId },
     });
 
     if (
       !tokenRecord ||
-      tokenRecord.userId !== userId ||
-      !verifyTokenHash(refreshToken, tokenRecord.tokenHash)
+      tokenRecord.userId !== verifiedToken.userId ||
+      !verifyTokenHash(verifiedToken.refreshToken, tokenRecord.tokenHash)
     ) {
       throw ServerException.fromErrorResponse(
         ERROR_RESPONSE.INVALID_REFRESH_TOKEN,
@@ -167,7 +158,7 @@ export class AuthService {
     }
 
     await this.refreshTokenRepository.update(
-      { id: tokenRecord.id, userId, revokedAt: IsNull() },
+      { id: tokenRecord.id, userId: verifiedToken.userId, revokedAt: IsNull() },
       { revokedAt: new Date() },
     );
   }
@@ -326,34 +317,6 @@ export class AuthService {
       accessToken,
       refreshToken,
     };
-  }
-
-  private async verifyRefreshToken(
-    refreshToken: string,
-  ): Promise<JwtRefreshPayload> {
-    let rawPayload: unknown;
-
-    try {
-      rawPayload = await this.jwtService.verifyAsync<JwtRefreshPayload>(
-        refreshToken,
-        {
-          secret: this.configService.get('JWT_REFRESH_SECRET', { infer: true }),
-        },
-      );
-    } catch (error: unknown) {
-      throw ServerException.fromErrorResponse(
-        ERROR_RESPONSE.INVALID_REFRESH_TOKEN,
-        { cause: error },
-      );
-    }
-
-    if (!isJwtRefreshPayload(rawPayload)) {
-      throw ServerException.fromErrorResponse(
-        ERROR_RESPONSE.INVALID_REFRESH_TOKEN,
-      );
-    }
-
-    return rawPayload;
   }
 
   private async revokeAllUserTokens(userId: string): Promise<void> {
