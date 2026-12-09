@@ -44,6 +44,10 @@ interface DecodedTokenExpiry {
   exp?: unknown;
 }
 
+interface IssuedTokenPair extends RefreshTokenResponseDto {
+  tokenId: string;
+}
+
 type RefreshTransactionOutcome =
   | { status: 'success'; tokens: RefreshTokenResponseDto }
   | { status: 'invalid' }
@@ -242,7 +246,11 @@ export class AuthService {
       }
 
       if (tokenRecord.revokedAt !== null) {
-        return { status: 'reuse_detected', userId: tokenRecord.userId };
+        if (tokenRecord.replacedByTokenId !== null) {
+          return { status: 'reuse_detected', userId: tokenRecord.userId };
+        }
+
+        return { status: 'invalid' };
       }
 
       if (tokenRecord.expiresAt.getTime() <= Date.now()) {
@@ -263,19 +271,26 @@ export class AuthService {
         return { status: 'deactivated' };
       }
 
+      const issuedTokens = await this.issueTokenPair(manager, user);
+
       tokenRecord.revokedAt = new Date();
+      tokenRecord.replacedByTokenId = issuedTokens.tokenId;
       await manager.save(RefreshToken, tokenRecord);
 
-      const tokens = await this.issueTokenPair(manager, user);
-
-      return { status: 'success', tokens };
+      return {
+        status: 'success',
+        tokens: {
+          accessToken: issuedTokens.accessToken,
+          refreshToken: issuedTokens.refreshToken,
+        },
+      };
     });
   }
 
   private async issueTokenPair(
     manager: EntityManager,
     user: User,
-  ): Promise<RefreshTokenResponseDto> {
+  ): Promise<IssuedTokenPair> {
     const tokenId = randomUUID();
     const accessPayload: JwtAccessPayload = {
       sub: user.id,
@@ -312,10 +327,12 @@ export class AuthService {
       tokenHash: hashToken(refreshToken),
       expiresAt,
       revokedAt: null,
+      replacedByTokenId: null,
     });
     await manager.save(RefreshToken, refreshTokenEntity);
 
     return {
+      tokenId,
       accessToken,
       refreshToken,
     };
