@@ -9,6 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import {
+  DESCRIPTION_MAX_LENGTH,
   NAME_MAX_LENGTH,
   PHONE_INVALID_MESSAGE,
   PHONE_MAX_LENGTH,
@@ -36,10 +37,14 @@ export class UpdateProfileDto {
     example: 'Backend developer',
     nullable: true,
     type: String,
+    maxLength: DESCRIPTION_MAX_LENGTH,
     description: 'Mô tả ngắn về bản thân (truyền null để xóa mô tả)',
   })
   @IsOptional()
   @IsString({ message: VALIDATION_MESSAGE.DESCRIPTION_STRING })
+  @MaxLength(DESCRIPTION_MAX_LENGTH, {
+    message: VALIDATION_MESSAGE.DESCRIPTION_MAX_LENGTH,
+  })
   description?: string | null;
 
   @ApiPropertyOptional({

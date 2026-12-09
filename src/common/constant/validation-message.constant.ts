@@ -8,6 +8,7 @@ import {
   ROLE_NAME_MAX_LENGTH,
 } from './rbac.constant.js';
 import {
+  DESCRIPTION_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
   NAME_MAX_LENGTH,
   PASSWORD_MAX_BYTES,
@@ -32,6 +33,7 @@ export const VALIDATION_MESSAGE = {
   REFRESH_TOKEN_STRING: 'Refresh token phải là chuỗi ký tự',
   REFRESH_TOKEN_REQUIRED: 'Vui lòng cung cấp refresh token',
   DESCRIPTION_STRING: 'Mô tả phải là chuỗi ký tự',
+  DESCRIPTION_MAX_LENGTH: `Mô tả tối đa ${DESCRIPTION_MAX_LENGTH} ký tự`,
   GENDER_INVALID:
     'Giới tính không hợp lệ (chỉ chấp nhận male, female hoặc other)',
   PHONE_STRING: 'Số điện thoại phải là chuỗi ký tự',

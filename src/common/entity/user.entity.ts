@@ -9,6 +9,7 @@ import {
 } from 'typeorm';
 import {
   BCRYPT_HASH_LENGTH,
+  DESCRIPTION_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
   NAME_MAX_LENGTH,
   PHONE_MAX_LENGTH,
@@ -30,7 +31,11 @@ export class User {
   @Column({ type: 'varchar', length: BCRYPT_HASH_LENGTH, select: false })
   password: string;
 
-  @Column({ type: 'text', nullable: true })
+  @Column({
+    type: 'varchar',
+    length: DESCRIPTION_MAX_LENGTH,
+    nullable: true,
+  })
   description: string | null;
 
   @Column({

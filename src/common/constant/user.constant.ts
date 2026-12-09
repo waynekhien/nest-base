@@ -8,6 +8,7 @@ export const PASSWORD_STRENGTH_PATTERN =
 export const BCRYPT_HASH_LENGTH = 60;
 export const NAME_MAX_LENGTH = 100;
 export const EMAIL_MAX_LENGTH = 255;
+export const DESCRIPTION_MAX_LENGTH = 500;
 export const PHONE_MAX_LENGTH = 20;
 export const PHONE_PATTERN = /^\+?[0-9](?:[\s-]?[0-9]){6,19}$/;
 export const PHONE_INVALID_MESSAGE =
