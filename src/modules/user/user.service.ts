@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, type EntityManager, IsNull, Repository } from 'typeorm';
 import { ERROR_RESPONSE } from '../../common/constant/error-response.constant.js';
+import {
+  INITIAL_TOKEN_VERSION,
+  TOKEN_VERSION_INCREMENT,
+} from '../../common/constant/user.constant.js';
 import { PaginationResponseDto } from '../../common/dto/pagination-response.dto.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { RefreshToken } from '../../common/entity/refresh-token.entity.js';
@@ -58,6 +62,7 @@ export class UserService {
       gender: createUserDto.gender ?? null,
       phone: createUserDto.phone ?? null,
       isActive: createUserDto.isActive,
+      tokenVersion: INITIAL_TOKEN_VERSION,
       password: await hashPassword(createUserDto.password),
       roles,
     });
@@ -80,6 +85,7 @@ export class UserService {
       gender: input.gender ?? null,
       phone: input.phone ?? null,
       isActive: true,
+      tokenVersion: INITIAL_TOKEN_VERSION,
       password: await hashPassword(input.password),
       roles: [defaultRole],
     });
@@ -227,6 +233,13 @@ export class UserService {
         throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_NOT_FOUND);
       }
 
+      await manager.increment(
+        User,
+        { id },
+        'tokenVersion',
+        TOKEN_VERSION_INCREMENT,
+      );
+
       await manager.update(
         RefreshToken,
         { userId: id, revokedAt: IsNull() },
@@ -314,6 +327,14 @@ export class UserService {
   private async saveUserAndRevokeRefreshTokens(user: User): Promise<User> {
     return this.dataSource.transaction(async (manager) => {
       const savedUser = await this.saveUser(manager, user);
+
+      await manager.increment(
+        User,
+        { id: savedUser.id },
+        'tokenVersion',
+        TOKEN_VERSION_INCREMENT,
+      );
+      savedUser.tokenVersion += TOKEN_VERSION_INCREMENT;
 
       await manager.update(
         RefreshToken,

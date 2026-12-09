@@ -48,6 +48,10 @@ export class JwtAccessStrategy extends PassportStrategy(
       throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_DEACTIVATED);
     }
 
+    if (payload.tokenVersion !== user.tokenVersion) {
+      throw ServerException.fromErrorResponse(ERROR_RESPONSE.UNAUTHORIZED);
+    }
+
     return mapUserToResponseDto(user);
   }
 }

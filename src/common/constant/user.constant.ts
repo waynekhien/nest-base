@@ -6,6 +6,8 @@ export const PASSWORD_MAX_BYTES = 72;
 export const PASSWORD_STRENGTH_PATTERN =
   /^(?!\s)(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*(?<!\s)$/;
 export const BCRYPT_HASH_LENGTH = 60;
+export const INITIAL_TOKEN_VERSION = 0;
+export const TOKEN_VERSION_INCREMENT = 1;
 export const NAME_MAX_LENGTH = 100;
 export const EMAIL_MAX_LENGTH = 255;
 export const DESCRIPTION_MAX_LENGTH = 500;

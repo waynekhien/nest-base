@@ -11,6 +11,7 @@ import {
   BCRYPT_HASH_LENGTH,
   DESCRIPTION_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
+  INITIAL_TOKEN_VERSION,
   NAME_MAX_LENGTH,
   PHONE_MAX_LENGTH,
 } from '../constant/user.constant.js';
@@ -51,6 +52,9 @@ export class User {
 
   @Column({ type: 'boolean', default: true })
   isActive: boolean;
+
+  @Column({ type: 'int', default: INITIAL_TOKEN_VERSION })
+  tokenVersion: number;
 
   @ManyToMany(() => Role, (role) => role.users)
   @JoinTable({

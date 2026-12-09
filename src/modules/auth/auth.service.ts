@@ -17,6 +17,7 @@ import {
 } from '../../common/constant/auth.constant.js';
 import { ERROR_RESPONSE } from '../../common/constant/error-response.constant.js';
 import { REFRESH_TOKEN_CLEANUP_CRON } from '../../common/constant/security.constant.js';
+import { TOKEN_VERSION_INCREMENT } from '../../common/constant/user.constant.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { RefreshToken } from '../../common/entity/refresh-token.entity.js';
 import { User } from '../../common/entity/user.entity.js';
@@ -279,6 +280,7 @@ export class AuthService {
     const accessPayload: JwtAccessPayload = {
       sub: user.id,
       email: user.email,
+      tokenVersion: user.tokenVersion,
       tokenType: JWT_TOKEN_TYPE.ACCESS,
     };
     const refreshPayload: JwtRefreshPayload = {
@@ -320,10 +322,19 @@ export class AuthService {
   }
 
   private async revokeAllUserTokens(userId: string): Promise<void> {
-    await this.refreshTokenRepository.update(
-      { userId, revokedAt: IsNull() },
-      { revokedAt: new Date() },
-    );
+    await this.dataSource.transaction(async (manager) => {
+      await manager.increment(
+        User,
+        { id: userId },
+        'tokenVersion',
+        TOKEN_VERSION_INCREMENT,
+      );
+      await manager.update(
+        RefreshToken,
+        { userId, revokedAt: IsNull() },
+        { revokedAt: new Date() },
+      );
+    });
   }
 
   private extractTokenExpirationDate(token: string): Date {
