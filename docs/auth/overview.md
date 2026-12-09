@@ -14,12 +14,12 @@ Tài liệu đặc tả tổng quan kiến trúc xác thực, danh sách đầu 
 ### 1.2 Cơ chế xác thực JWT (Access Token + Refresh Token Rotation)
 - **Access Token:**
   - Gửi qua HTTP Header: `Authorization: Bearer <accessToken>`
-  - Thời hạn mặc định: `15m` (`JWT_ACCESS_EXPIRES_IN`), ký bằng `JWT_ACCESS_SECRET`.
-  - Mỗi request yêu cầu xác thực đi qua `JwtAuthGuard` → `JwtAccessStrategy`, nạp trực tiếp bản ghi `User` cùng `roles` và `permissions` từ PostgreSQL. Nhờ vậy, khi tài khoản bị vô hiệu hóa (`isActive = false`) hoặc thay đổi vai trò/quyền, thay đổi có hiệu lực ngay lập tức.
+  - Thời hạn mặc định: `15m` (`JWT_ACCESS_EXPIRES_IN`), ký bằng `JWT_ACCESS_SECRET`, payload chứa `sub`, `email`, `tokenVersion`, `tokenType: 'access'`.
+  - Mỗi request yêu cầu xác thực đi qua `JwtAuthGuard` → `JwtAccessStrategy`, nạp trực tiếp bản ghi `User` cùng `roles` và `permissions` từ PostgreSQL, đồng thời đối chiếu `payload.tokenVersion === user.tokenVersion`. Nhờ vậy, khi tài khoản bị vô hiệu hóa (`isActive = false`), đổi mật khẩu, `logout-all`, hoặc thay đổi vai trò/quyền, thay đổi có hiệu lực **ngay lập tức** mà không phải chờ hết `15m`.
 - **Refresh Token:**
   - Gửi trong JSON body (`{ "refreshToken": "..." }`), ký bằng `JWT_REFRESH_SECRET` (bắt buộc khác `JWT_ACCESS_SECRET`).
-  - Thời hạn mặc định: `7d` (`JWT_REFRESH_EXPIRES_IN`), lưu dạng hash SHA-256 trong bảng `refresh_tokens`.
-  - Hỗ trợ **Token Rotation** kèm khóa `pessimistic_write` và **Reuse Detection**: mỗi lần làm mới sẽ thu hồi token cũ và phát hành cặp token mới; nếu phát hiện refresh token đã thu hồi bị tái sử dụng, hệ thống tự động thu hồi **toàn bộ** refresh token của người dùng đó.
+  - Thời hạn mặc định: `7d` (`JWT_REFRESH_EXPIRES_IN`), lưu dạng hash SHA-256 trong bảng `refresh_tokens` kèm `revokedAt` và `replacedByTokenId`.
+  - Hỗ trợ **Token Rotation** kèm khóa `pessimistic_write` và **Reuse Detection** chuẩn xác: mỗi lần làm mới sẽ đánh dấu `revokedAt` và ghi `replacedByTokenId = newTokenId` cho token cũ rồi phát hành cặp token mới. Nếu một token **đã xoay vòng** (`revokedAt !== null && replacedByTokenId !== null`) bị tái sử dụng, hệ thống kích hoạt Reuse Detection (tăng `user.tokenVersion` và thu hồi toàn bộ `refresh_tokens`); còn token bị thu hồi chủ động (`replacedByTokenId === null`, do `logout`, `logout-all`, `change-password` hoặc `deactivated`) chỉ bị từ chối `401 invalid_refresh_token` để không đá nhầm phiên đăng nhập mới trên thiết bị khác.
   - Cron job `@nestjs/schedule` chạy lúc `03:00` hằng ngày tự động dọn các bản ghi `refresh_tokens` đã hết hạn.
 
 ### 1.3 Chuẩn Response & Error
@@ -32,7 +32,7 @@ Tài liệu đặc tả tổng quan kiến trúc xác thực, danh sách đầu 
   "data": {}
 }
 ```
-> Các endpoint trả `204 No Content` (`logout`, `logout-all`, `change-password`) trả về **body rỗng hoàn toàn**.
+> Các endpoint trả `204 No Content` (`logout`, `logout-all`, `change-password`) trả về **body rỗng hoàn toàn**. Các endpoint `200`/`201` có thể gắn `@ResponseMessage(...)` để trả thông điệp nghiệp vụ cụ thể (ví dụ `Đăng nhập thành công`, `Cập nhật thông tin cá nhân thành công`).
 
 **Lỗi (`4xx` / `5xx`) — chuẩn hóa bởi `AllExceptionFilter`:**
 ```json
@@ -60,7 +60,7 @@ Tài liệu đặc tả tổng quan kiến trúc xác thực, danh sách đầu 
 ## 2. Mô hình dữ liệu & Quy tắc Validate
 
 ### 2.1 Cấu trúc đối tượng `UserResponseDto`
-Tất cả API trả về thông tin người dùng đều thống nhất theo cấu trúc sau (không bao giờ trả về `password`):
+Tất cả API trả về thông tin người dùng đều thống nhất theo cấu trúc sau (không bao giờ trả về `password` hay `tokenVersion`):
 
 | Trường | Kiểu dữ liệu | Nullable | Mô tả |
 | :--- | :--- | :---: | :--- |
@@ -84,7 +84,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 | `name` | `trim()` | Chuỗi không rỗng, tối đa `100` ký tự |
 | `password` (đăng ký / mật khẩu mới) | Giữ nguyên | Tối thiểu `8` ký tự, tối đa `72` bytes UTF-8, bắt buộc có ít nhất 1 chữ thường (`a-z`), 1 chữ hoa (`A-Z`), 1 chữ số (`0-9`), không có khoảng trắng đầu hoặc cuối |
 | `password` (đăng nhập / mật khẩu hiện tại) | Giữ nguyên | Chuỗi không rỗng, tối đa `72` ký tự |
-| `description` | Giữ nguyên | Chuỗi tùy chọn hoặc `null` (truyền `null` để xóa giá trị hiện tại) |
+| `description` | Giữ nguyên | Chuỗi tùy chọn tối đa `500` ký tự hoặc `null` (truyền `null` để xóa giá trị hiện tại) |
 | `gender` | `trim().toLowerCase()` | Giá trị thuộc enum `UserGender` (`male`, `female`, `other`) hoặc `null` (truyền `null` để xóa) |
 | `phone` | `trim()` | Chuỗi tối đa `20` ký tự, khớp `/^\+?[0-9](?:[\s-]?[0-9]){6,19}$/` (7–20 chữ số, có thể bắt đầu bằng `+`, cho phép dấu cách đơn hoặc `-` ngăn cách), không ràng buộc `UNIQUE`, hoặc `null` (truyền `null` để xóa) |
 
@@ -98,10 +98,10 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 | Đăng nhập | `POST` | `/api/v1/auth/login` | Public | 10 req / phút | `200 OK` | Đăng nhập bằng email & mật khẩu, trả về cặp token và `user` |
 | Tài khoản | `GET` | `/api/v1/auth/me` | Bearer JWT | 100 req / phút | `200 OK` | Lấy thông tin tài khoản, vai trò và quyền đang đăng nhập |
 | Tài khoản | `PATCH` | `/api/v1/auth/me` | Bearer JWT | 100 req / phút | `200 OK` | Cập nhật thông tin cá nhân (`name`, `description`, `gender`, `phone`) |
-| Tài khoản | `PATCH` | `/api/v1/auth/change-password` | Bearer JWT | 5 req / phút | `204 No Content` | Đổi mật khẩu cá nhân và thu hồi toàn bộ refresh token cũ |
+| Tài khoản | `PATCH` | `/api/v1/auth/change-password` | Bearer JWT | 5 req / phút | `204 No Content` | Đổi mật khẩu cá nhân, tăng `tokenVersion` và thu hồi toàn bộ refresh token cũ |
 | Phiên | `POST` | `/api/v1/auth/refresh` | Public + Refresh Token | 20 req / phút | `200 OK` | Làm mới cặp `accessToken` và `refreshToken` (rotation) |
 | Phiên | `POST` | `/api/v1/auth/logout` | Public + Refresh Token | 20 req / phút | `204 No Content` | Đăng xuất và thu hồi refresh token hiện tại |
-| Phiên | `POST` | `/api/v1/auth/logout-all` | Bearer JWT | 100 req / phút | `204 No Content` | Đăng xuất toàn bộ thiết bị (thu hồi mọi refresh token của user) |
+| Phiên | `POST` | `/api/v1/auth/logout-all` | Bearer JWT | 100 req / phút | `204 No Content` | Đăng xuất toàn bộ thiết bị (tăng `tokenVersion` và thu hồi mọi refresh token của user) |
 
 > **Phân biệt phạm vi:** Các thao tác quản trị viên tạo/sửa/xóa/tìm kiếm người dùng khác (bao gồm chỉnh sửa `email`, `isActive`, `roleCodes`, lọc `gender`, tìm kiếm theo `email`/`name`/`phone`) nằm riêng tại nhóm `/api/v1/admin/users/*` và yêu cầu quyền RBAC `users.*`.
 
@@ -259,7 +259,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 - **Hành vi nghiệp vụ:**
   - Xác thực `currentPassword` khớp với mật khẩu đang lưu.
   - Từ chối nếu `newPassword === currentPassword` (`400 password_unchanged`).
-  - Trong cùng một transaction: cập nhật mật khẩu mới và **thu hồi toàn bộ refresh token** đang hoạt động của user (buộc đăng nhập lại trên các thiết bị).
+  - Trong cùng một transaction: cập nhật mật khẩu mới, **tăng `user.tokenVersion += 1`** (vô hiệu hóa ngay lập tức mọi `accessToken` cũ) và **thu hồi toàn bộ refresh token** đang hoạt động của user (buộc đăng nhập lại trên mọi thiết bị).
 
 **Request Body:**
 
@@ -286,9 +286,11 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 - **Rate limit:** `20` request / `60` giây
 - **Hành vi nghiệp vụ:**
   - Khóa bản ghi token trong transaction (`pessimistic_write`), đối chiếu `tokenHash`.
-  - Nếu token đã bị thu hồi trước đó (`revokedAt !== null`): kích hoạt **Reuse Detection** → thu hồi toàn bộ refresh token của user và trả `401 invalid_refresh_token`.
-  - Nếu user bị vô hiệu hóa (`isActive = false`): thu hồi luôn token hiện tại và trả `403 user_deactivated`.
-  - Nếu hợp lệ: đánh dấu `revokedAt` cho token cũ và cấp cặp `accessToken` + `refreshToken` mới.
+  - Nếu token đã bị thu hồi trước đó (`revokedAt !== null`):
+    - Nếu `replacedByTokenId !== null` (token đã được xoay vòng sang token mới mà vẫn bị dùng lại): kích hoạt **Reuse Detection** → tăng `user.tokenVersion += 1`, thu hồi toàn bộ refresh token của user và trả `401 invalid_refresh_token`.
+    - Nếu `replacedByTokenId === null` (token bị thu hồi chủ động do `logout` / `logout-all` / `change-password` / `deactivated`): chỉ trả `401 invalid_refresh_token`, không tăng thêm `tokenVersion` và không ảnh hưởng phiên mới.
+  - Nếu user bị vô hiệu hóa (`isActive = false`): thu hồi luôn token hiện tại (`replacedByTokenId = null`) và trả `403 user_deactivated`.
+  - Nếu hợp lệ: cấp cặp `accessToken` + `refreshToken` mới, đồng thời đánh dấu `revokedAt = now` và `replacedByTokenId = newTokenId` cho token cũ trong cùng transaction.
 
 **Request Body:**
 ```json
@@ -333,7 +335,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 
 ### 4.8 Đăng xuất mọi thiết bị — `POST /api/v1/auth/logout-all`
 - **Xác thực:** `Authorization: Bearer <accessToken>`
-- **Hành vi nghiệp vụ:** Thu hồi toàn bộ bản ghi `refresh_tokens` chưa hết hiệu lực (`revokedAt IS NULL`) thuộc về người dùng hiện tại.
+- **Hành vi nghiệp vụ:** Trong cùng một transaction, tăng `user.tokenVersion += 1` (vô hiệu hóa ngay lập tức mọi `accessToken` cũ trên các thiết bị khác) và thu hồi toàn bộ bản ghi `refresh_tokens` chưa hết hiệu lực (`revokedAt IS NULL`, giữ `replacedByTokenId = null`) thuộc về người dùng hiện tại.
 
 **Request Body:** Không yêu cầu.
 
@@ -349,7 +351,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 | :---: | :--- | :--- | :--- |
 | `400` | `invalid_current_password` | `Mật khẩu hiện tại không chính xác` | Nhập sai mật khẩu hiện tại khi gọi `PATCH /auth/change-password` |
 | `400` | `password_unchanged` | `Mật khẩu mới phải khác mật khẩu hiện tại` | Mật khẩu mới trùng mật khẩu cũ khi đổi mật khẩu |
-| `401` | `unauthorized` | `Bạn cần đăng nhập để thực hiện thao tác này` | Thiếu header `Authorization`, access token sai/hết hạn hoặc user không còn tồn tại |
+| `401` | `unauthorized` | `Bạn cần đăng nhập để thực hiện thao tác này` | Thiếu header `Authorization`, access token sai/hết hạn, `tokenVersion` đã bị thu hồi hoặc user không còn tồn tại |
 | `401` | `invalid_credentials` | `Email hoặc mật khẩu không chính xác` | Sai email hoặc mật khẩu khi đăng nhập |
 | `401` | `invalid_refresh_token` | `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại` | Refresh token sai, hết hạn, không thuộc user hiện tại hoặc bị tái sử dụng (reuse detected) |
 | `403` | `user_deactivated` | `Tài khoản của bạn đã bị vô hiệu hóa` | Tài khoản đã bị vô hiệu hóa (`isActive = false`) |

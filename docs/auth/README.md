@@ -15,6 +15,7 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] [Phase 5 — Giảm TTL Access Token (15m) & Index `refresh_tokens.expiresAt`](./phase-5.md)
 - [x] [Phase 6 — Chống Timing Attack, Siết `change-password` & Chính sách mật khẩu](./phase-6.md)
 - [x] [Phase 7 — Validate JWT Secrets khác nhau & Cấu hình `TRUST_PROXY`](./phase-7.md)
+- [x] [Phase 8 — Vô hiệu hóa tức thì Access Token (`tokenVersion`) & Chuẩn hóa Reuse Detection (`replacedByTokenId`)](./phase-8.md)
 
 ---
 
@@ -65,3 +66,8 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] Ràng buộc `JWT_ACCESS_SECRET !== JWT_REFRESH_SECRET` trong `env.validation.ts`
 - [x] Bổ sung biến `TRUST_PROXY` và cấu hình Express `trust proxy` trong `main.ts` cho reverse proxy / rate limiting
 - [x] Cập nhật `README.md` gốc đồng bộ biến môi trường mới
+
+### Phase 8 — Vô hiệu hóa tức thì Access Token (`tokenVersion`) & Chuẩn hóa Reuse Detection (`replacedByTokenId`) ([chi tiết](./phase-8.md))
+- [x] Thêm cột `users.tokenVersion` (`int`, default `0`) kèm migration `AddUserTokenVersion1796824920000`, nhúng vào `JwtAccessPayload` và kiểm tra trong `JwtAccessStrategy`
+- [x] Tăng nguyên tử `tokenVersion` cùng transaction thu hồi `refresh_tokens` khi `logout-all`, `change-password`, `reuse_detected`, hoặc admin đổi mật khẩu / khóa tài khoản (giữ nguyên khi `logout` 1 thiết bị)
+- [x] Thêm cột `refresh_tokens.replacedByTokenId` kèm migration `AddRefreshTokenReplacedBy1796825980000` để phân biệt token xoay vòng bị tái sử dụng (`reuse_detected`) với token đã thu hồi chủ động (tránh tăng kép `tokenVersion` và đá nhầm phiên mới)
