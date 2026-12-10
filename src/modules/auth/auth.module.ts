@@ -5,6 +5,8 @@ import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JWT_ACCESS_STRATEGY } from '../../common/constant/auth.constant.js';
 import { RefreshToken } from '../../common/entity/refresh-token.entity.js';
+import { CookieCsrfGuard } from '../../common/guard/cookie-csrf.guard.js';
+import { JwtRefreshGuard } from '../../common/guard/jwt-refresh.guard.js';
 import { JwtAccessStrategy } from '../../common/strategy/jwt-access.strategy.js';
 import { JwtRefreshStrategy } from '../../common/strategy/jwt-refresh.strategy.js';
 import type { EnvConfig } from '../../config/env.validation.js';
@@ -33,7 +35,13 @@ import { AuthService } from './auth.service.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAccessStrategy, JwtRefreshStrategy],
+  providers: [
+    AuthService,
+    JwtAccessStrategy,
+    JwtRefreshStrategy,
+    CookieCsrfGuard,
+    JwtRefreshGuard,
+  ],
   exports: [AuthService, PassportModule],
 })
 export class AuthModule {}

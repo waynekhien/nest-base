@@ -32,9 +32,7 @@ import { verifyTokenHash } from '../../common/util/verify-token-hash.util.js';
 import type { EnvConfig } from '../../config/env.validation.js';
 import { UserService } from '../user/user.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
-import { LoginResponseDto } from './dto/login-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
-import { RefreshTokenResponseDto } from './dto/refresh-token-response.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
@@ -44,12 +42,25 @@ interface DecodedTokenExpiry {
   exp?: unknown;
 }
 
-interface IssuedTokenPair extends RefreshTokenResponseDto {
+interface IssuedTokenPair {
   tokenId: string;
+  accessToken: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: Date;
+}
+
+export interface RefreshedSessionResult {
+  accessToken: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: Date;
+}
+
+export interface LoginSessionResult extends RefreshedSessionResult {
+  user: UserResponseDto;
 }
 
 type RefreshTransactionOutcome =
-  | { status: 'success'; tokens: RefreshTokenResponseDto }
+  | { status: 'success'; session: RefreshedSessionResult }
   | { status: 'invalid' }
   | { status: 'deactivated' }
   | { status: 'reuse_detected'; userId: string };
@@ -68,23 +79,18 @@ export class AuthService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async register(registerDto: RegisterDto): Promise<LoginResponseDto> {
+  async register(registerDto: RegisterDto): Promise<UserResponseDto> {
     return this.dataSource.transaction(async (manager) => {
       const savedUser = await this.userService.createRegisteredUser(
         manager,
         registerDto,
       );
-      const tokens = await this.issueTokenPair(manager, savedUser);
 
-      return {
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        user: mapUserToResponseDto(savedUser),
-      };
+      return mapUserToResponseDto(savedUser);
     });
   }
 
-  async login(loginDto: LoginDto): Promise<LoginResponseDto> {
+  async login(loginDto: LoginDto): Promise<LoginSessionResult> {
     const user = await this.userService.findByEmailForAuth(loginDto.email);
 
     if (!user) {
@@ -118,13 +124,14 @@ export class AuthService {
     return {
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
+      refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
       user: mapUserToResponseDto(user),
     };
   }
 
   async refreshTokens(
     verifiedToken: VerifiedRefreshToken,
-  ): Promise<RefreshTokenResponseDto> {
+  ): Promise<RefreshedSessionResult> {
     const outcome = await this.executeRefreshRotation(verifiedToken);
 
     if (outcome.status === 'reuse_detected') {
@@ -144,7 +151,7 @@ export class AuthService {
       throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_DEACTIVATED);
     }
 
-    return outcome.tokens;
+    return outcome.session;
   }
 
   async logout(verifiedToken: VerifiedRefreshToken): Promise<void> {
@@ -245,6 +252,23 @@ export class AuthService {
         return { status: 'invalid' };
       }
 
+      const user = await manager.findOne(User, {
+        where: { id: tokenRecord.userId },
+      });
+
+      if (!user) {
+        return { status: 'invalid' };
+      }
+
+      if (!user.isActive) {
+        if (tokenRecord.revokedAt === null) {
+          tokenRecord.revokedAt = new Date();
+          await manager.save(RefreshToken, tokenRecord);
+        }
+
+        return { status: 'deactivated' };
+      }
+
       if (tokenRecord.revokedAt !== null) {
         if (tokenRecord.replacedByTokenId !== null) {
           return { status: 'reuse_detected', userId: tokenRecord.userId };
@@ -257,20 +281,6 @@ export class AuthService {
         return { status: 'invalid' };
       }
 
-      const user = await manager.findOne(User, {
-        where: { id: tokenRecord.userId },
-      });
-
-      if (!user) {
-        return { status: 'invalid' };
-      }
-
-      if (!user.isActive) {
-        tokenRecord.revokedAt = new Date();
-        await manager.save(RefreshToken, tokenRecord);
-        return { status: 'deactivated' };
-      }
-
       const issuedTokens = await this.issueTokenPair(manager, user);
 
       tokenRecord.revokedAt = new Date();
@@ -279,9 +289,10 @@ export class AuthService {
 
       return {
         status: 'success',
-        tokens: {
+        session: {
           accessToken: issuedTokens.accessToken,
           refreshToken: issuedTokens.refreshToken,
+          refreshTokenExpiresAt: issuedTokens.refreshTokenExpiresAt,
         },
       };
     });
@@ -335,6 +346,7 @@ export class AuthService {
       tokenId,
       accessToken,
       refreshToken,
+      refreshTokenExpiresAt: expiresAt,
     };
   }
 

@@ -30,8 +30,6 @@ export const VALIDATION_MESSAGE = {
   PASSWORD_STRENGTH: `Mật khẩu phải từ ${PASSWORD_MIN_LENGTH} ký tự đến ${PASSWORD_MAX_BYTES} bytes UTF-8, gồm chữ hoa, chữ thường, chữ số và không có khoảng trắng đầu/cuối`,
   CURRENT_PASSWORD_REQUIRED: 'Vui lòng nhập mật khẩu hiện tại',
   NEW_PASSWORD_STRING: 'Mật khẩu mới phải là chuỗi ký tự',
-  REFRESH_TOKEN_STRING: 'Refresh token phải là chuỗi ký tự',
-  REFRESH_TOKEN_REQUIRED: 'Vui lòng cung cấp refresh token',
   DESCRIPTION_STRING: 'Mô tả phải là chuỗi ký tự',
   DESCRIPTION_MAX_LENGTH: `Mô tả tối đa ${DESCRIPTION_MAX_LENGTH} ký tự`,
   GENDER_INVALID:

@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { ValidationError } from 'class-validator';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { PRODUCTION_ENVIRONMENT } from './common/constant/environment.constant.js';
@@ -33,6 +34,7 @@ async function bootstrap() {
 
   const corsOrigins = configService.get('CORS_ORIGINS', { infer: true });
   const trustProxy = configService.get('TRUST_PROXY', { infer: true });
+  const authCookieName = configService.get('AUTH_COOKIE_NAME', { infer: true });
 
   app.set('trust proxy', parseTrustProxy(trustProxy));
 
@@ -41,6 +43,7 @@ async function bootstrap() {
       contentSecurityPolicy: isSwaggerEnabled ? false : undefined,
     }),
   );
+  app.use(cookieParser());
   app.enableCors({
     origin: parseCorsOrigins(corsOrigins),
     credentials: true,
@@ -68,6 +71,12 @@ async function bootstrap() {
       .setDescription('Tài liệu API cho dự án NestJS Base')
       .setVersion('1.0')
       .addBearerAuth()
+      .addCookieAuth(undefined, {
+        type: 'apiKey',
+        in: 'cookie',
+        name: authCookieName,
+        description: 'HttpOnly refresh token cookie',
+      })
       .build();
 
     const document = SwaggerModule.createDocument(app, swaggerConfig);

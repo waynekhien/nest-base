@@ -6,13 +6,17 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiCookieAuth,
   ApiForbiddenResponse,
+  ApiHeader,
   ApiNoContentResponse,
   ApiOperation,
   ApiTags,
@@ -20,6 +24,9 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
+import { AUTH_ROUTE_PATH } from '../../common/constant/auth.constant.js';
+import { ERROR_RESPONSE } from '../../common/constant/error-response.constant.js';
 import { RESPONSE_MESSAGE } from '../../common/constant/response.constant.js';
 import {
   AUTH_CHANGE_PASSWORD_THROTTLE,
@@ -27,6 +34,8 @@ import {
   AUTH_LOGOUT_THROTTLE,
   AUTH_REFRESH_THROTTLE,
   AUTH_REGISTER_THROTTLE,
+  CSRF_HEADER_SWAGGER_NAME,
+  CSRF_HEADER_VALUE,
 } from '../../common/constant/security.constant.js';
 import { ApiSuccessResponse } from '../../common/decorator/api-success-response.decorator.js';
 import { CurrentRefreshToken } from '../../common/decorator/current-refresh-token.decorator.js';
@@ -35,21 +44,47 @@ import { Public } from '../../common/decorator/public.decorator.js';
 import { ResponseMessage } from '../../common/decorator/response-message.decorator.js';
 import { HttpErrorResponseDto } from '../../common/dto/http-error-response.dto.js';
 import { UserResponseDto } from '../../common/dto/user-response.dto.js';
+import { ServerException } from '../../common/exception/server.exception.js';
+import { CookieCsrfGuard } from '../../common/guard/cookie-csrf.guard.js';
 import { JwtRefreshGuard } from '../../common/guard/jwt-refresh.guard.js';
+import type { AuthCookieConfig } from '../../common/interface/auth-cookie-config.interface.js';
 import type { VerifiedRefreshToken } from '../../common/interface/verified-refresh-token.interface.js';
+import {
+  clearRefreshTokenCookie,
+  resolveAuthCookieConfig,
+  setRefreshTokenCookie,
+} from '../../common/util/auth-cookie.util.js';
+import type { EnvConfig } from '../../config/env.validation.js';
 import { AuthService } from './auth.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginResponseDto } from './dto/login-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenResponseDto } from './dto/refresh-token-response.dto.js';
-import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
+function isCookieClearableAuthError(error: unknown): boolean {
+  if (!(error instanceof ServerException)) {
+    return false;
+  }
+
+  return (
+    error.errorCode === ERROR_RESPONSE.INVALID_REFRESH_TOKEN.errorCode ||
+    error.errorCode === ERROR_RESPONSE.USER_DEACTIVATED.errorCode
+  );
+}
+
 @ApiTags('Auth')
-@Controller('auth')
+@Controller(AUTH_ROUTE_PATH)
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  private readonly authCookieConfig: AuthCookieConfig;
+
+  constructor(
+    private readonly authService: AuthService,
+    configService: ConfigService<EnvConfig, true>,
+  ) {
+    this.authCookieConfig = resolveAuthCookieConfig(configService);
+  }
 
   @Public()
   @Throttle({ default: AUTH_REGISTER_THROTTLE })
@@ -58,7 +93,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Đăng ký tài khoản mới với vai trò mặc định (user)',
   })
-  @ApiSuccessResponse(LoginResponseDto, HttpStatus.CREATED)
+  @ApiSuccessResponse(UserResponseDto, HttpStatus.CREATED)
   @ApiConflictResponse({
     description: 'Email đã được sử dụng',
     type: HttpErrorResponseDto,
@@ -67,7 +102,7 @@ export class AuthController {
     description: 'Gửi quá nhiều yêu cầu trong thời gian ngắn',
     type: HttpErrorResponseDto,
   })
-  async register(@Body() registerDto: RegisterDto): Promise<LoginResponseDto> {
+  async register(@Body() registerDto: RegisterDto): Promise<UserResponseDto> {
     return this.authService.register(registerDto);
   }
 
@@ -76,7 +111,9 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(RESPONSE_MESSAGE.AUTH_LOGIN_SUCCESS)
-  @ApiOperation({ summary: 'Đăng nhập bằng email và mật khẩu' })
+  @ApiOperation({
+    summary: 'Đăng nhập bằng email và mật khẩu (cấp refresh token qua HttpOnly Cookie)',
+  })
   @ApiSuccessResponse(LoginResponseDto)
   @ApiUnauthorizedResponse({
     description: 'Email hoặc mật khẩu không chính xác',
@@ -90,24 +127,47 @@ export class AuthController {
     description: 'Gửi quá nhiều yêu cầu đăng nhập trong thời gian ngắn',
     type: HttpErrorResponseDto,
   })
-  async login(@Body() loginDto: LoginDto): Promise<LoginResponseDto> {
-    return this.authService.login(loginDto);
+  async login(
+    @Body() loginDto: LoginDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<LoginResponseDto> {
+    const session = await this.authService.login(loginDto);
+    setRefreshTokenCookie(
+      response,
+      this.authCookieConfig,
+      session.refreshToken,
+      session.refreshTokenExpiresAt,
+    );
+
+    return {
+      accessToken: session.accessToken,
+      user: session.user,
+    };
   }
 
   @Public()
   @Throttle({ default: AUTH_REFRESH_THROTTLE })
-  @UseGuards(JwtRefreshGuard)
+  @UseGuards(CookieCsrfGuard, JwtRefreshGuard)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage(RESPONSE_MESSAGE.AUTH_REFRESH_SUCCESS)
-  @ApiOperation({ summary: 'Làm mới access token và refresh token' })
+  @ApiCookieAuth()
+  @ApiHeader({
+    name: CSRF_HEADER_SWAGGER_NAME,
+    required: true,
+    description: 'Header bảo vệ CSRF cho endpoint đọc HttpOnly Cookie',
+    schema: { type: 'string', default: CSRF_HEADER_VALUE },
+  })
+  @ApiOperation({
+    summary: 'Làm mới access token và xoay vòng refresh token trong HttpOnly Cookie',
+  })
   @ApiSuccessResponse(RefreshTokenResponseDto)
   @ApiUnauthorizedResponse({
     description: 'Refresh token không hợp lệ, đã hết hạn hoặc đã bị thu hồi',
     type: HttpErrorResponseDto,
   })
   @ApiForbiddenResponse({
-    description: 'Tài khoản đã bị vô hiệu hóa',
+    description: 'Tài khoản đã bị vô hiệu hóa hoặc vi phạm kiểm tra CSRF',
     type: HttpErrorResponseDto,
   })
   @ApiTooManyRequestsResponse({
@@ -115,21 +175,52 @@ export class AuthController {
     type: HttpErrorResponseDto,
   })
   async refresh(
-    @Body() _refreshTokenDto: RefreshTokenDto,
     @CurrentRefreshToken() verifiedToken: VerifiedRefreshToken,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<RefreshTokenResponseDto> {
-    return this.authService.refreshTokens(verifiedToken);
+    try {
+      const session = await this.authService.refreshTokens(verifiedToken);
+      setRefreshTokenCookie(
+        response,
+        this.authCookieConfig,
+        session.refreshToken,
+        session.refreshTokenExpiresAt,
+      );
+
+      return {
+        accessToken: session.accessToken,
+      };
+    } catch (error: unknown) {
+      if (isCookieClearableAuthError(error)) {
+        clearRefreshTokenCookie(response, this.authCookieConfig);
+      }
+
+      throw error;
+    }
   }
 
   @Public()
   @Throttle({ default: AUTH_LOGOUT_THROTTLE })
-  @UseGuards(JwtRefreshGuard)
+  @UseGuards(CookieCsrfGuard, JwtRefreshGuard)
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Đăng xuất và thu hồi refresh token hiện tại' })
+  @ApiCookieAuth()
+  @ApiHeader({
+    name: CSRF_HEADER_SWAGGER_NAME,
+    required: true,
+    description: 'Header bảo vệ CSRF cho endpoint đọc HttpOnly Cookie',
+    schema: { type: 'string', default: CSRF_HEADER_VALUE },
+  })
+  @ApiOperation({
+    summary: 'Đăng xuất, thu hồi refresh token hiện tại và xóa HttpOnly Cookie',
+  })
   @ApiNoContentResponse({ description: 'Đã thu hồi phiên đăng nhập' })
   @ApiUnauthorizedResponse({
     description: 'Refresh token không hợp lệ hoặc đã hết hạn',
+    type: HttpErrorResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Yêu cầu vi phạm kiểm tra bảo mật CSRF',
     type: HttpErrorResponseDto,
   })
   @ApiTooManyRequestsResponse({
@@ -137,10 +228,19 @@ export class AuthController {
     type: HttpErrorResponseDto,
   })
   async logout(
-    @Body() _refreshTokenDto: RefreshTokenDto,
     @CurrentRefreshToken() verifiedToken: VerifiedRefreshToken,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    return this.authService.logout(verifiedToken);
+    try {
+      await this.authService.logout(verifiedToken);
+      clearRefreshTokenCookie(response, this.authCookieConfig);
+    } catch (error: unknown) {
+      if (isCookieClearableAuthError(error)) {
+        clearRefreshTokenCookie(response, this.authCookieConfig);
+      }
+
+      throw error;
+    }
   }
 
   @Post('logout-all')
@@ -156,8 +256,12 @@ export class AuthController {
     description: 'Chưa xác thực hoặc access token không hợp lệ',
     type: HttpErrorResponseDto,
   })
-  async logoutAll(@CurrentUser() user: UserResponseDto): Promise<void> {
-    return this.authService.logoutAll(user.id);
+  async logoutAll(
+    @CurrentUser() user: UserResponseDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.authService.logoutAll(user.id);
+    clearRefreshTokenCookie(response, this.authCookieConfig);
   }
 
   @Throttle({ default: AUTH_CHANGE_PASSWORD_THROTTLE })
@@ -184,8 +288,10 @@ export class AuthController {
   async changePassword(
     @CurrentUser() user: UserResponseDto,
     @Body() changePasswordDto: ChangePasswordDto,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    return this.authService.changePassword(user.id, changePasswordDto);
+    await this.authService.changePassword(user.id, changePasswordDto);
+    clearRefreshTokenCookie(response, this.authCookieConfig);
   }
 
   @Get('me')
