@@ -17,9 +17,11 @@ Tài liệu đặc tả tổng quan kiến trúc xác thực, danh sách đầu 
   - Thời hạn mặc định: `15m` (`JWT_ACCESS_EXPIRES_IN`), ký bằng `JWT_ACCESS_SECRET`, payload chứa `sub`, `email`, `tokenVersion`, `tokenType: 'access'`.
   - Mỗi request yêu cầu xác thực đi qua `JwtAuthGuard` → `JwtAccessStrategy`, nạp trực tiếp bản ghi `User` cùng `roles` và `permissions` từ PostgreSQL, đồng thời đối chiếu `payload.tokenVersion === user.tokenVersion`. Nhờ vậy, khi tài khoản bị vô hiệu hóa (`isActive = false`), đổi mật khẩu, `logout-all`, hoặc thay đổi vai trò/quyền, thay đổi có hiệu lực **ngay lập tức** mà không phải chờ hết `15m`.
 - **Refresh Token:**
-  - Gửi trong JSON body (`{ "refreshToken": "..." }`), ký bằng `JWT_REFRESH_SECRET` (bắt buộc khác `JWT_ACCESS_SECRET`).
-  - Thời hạn mặc định: `7d` (`JWT_REFRESH_EXPIRES_IN`), lưu dạng hash SHA-256 trong bảng `refresh_tokens` kèm `revokedAt` và `replacedByTokenId`.
-  - Hỗ trợ **Token Rotation** kèm khóa `pessimistic_write` và **Reuse Detection** chuẩn xác: mỗi lần làm mới sẽ đánh dấu `revokedAt` và ghi `replacedByTokenId = newTokenId` cho token cũ rồi phát hành cặp token mới. Nếu một token **đã xoay vòng** (`revokedAt !== null && replacedByTokenId !== null`) bị tái sử dụng, hệ thống kích hoạt Reuse Detection (tăng `user.tokenVersion` và thu hồi toàn bộ `refresh_tokens`); còn token bị thu hồi chủ động (`replacedByTokenId === null`, do `logout`, `logout-all`, `change-password` hoặc `deactivated`) chỉ bị từ chối `401 invalid_refresh_token` để không đá nhầm phiên đăng nhập mới trên thiết bị khác.
+  - Đặt hoàn toàn trong **`HttpOnly Cookie`** (tên mặc định `refresh_token`, `Path=/api/v1/auth`, `SameSite=Lax` mặc định, tự bật `Secure` ở `production`, cấu hình qua các biến `AUTH_COOKIE_*`), ký bằng `JWT_REFRESH_SECRET` (bắt buộc khác `JWT_ACCESS_SECRET`). **Không** truyền hoặc trả `refreshToken` trong JSON body.
+  - Các endpoint đọc cookie (`POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`) được bảo vệ thêm bởi `CookieCsrfGuard` (bắt buộc header `X-Requested-With: XMLHttpRequest`, chặn `Sec-Fetch-Site: cross-site` khi `SameSite !== 'none'`, và đối chiếu `Origin`/`Referer` với `CORS_ORIGINS`).
+  - Toàn bộ response của `/api/v1/auth/*` luôn đính kèm header `Cache-Control: no-store`.
+  - Thời hạn mặc định: `7d` (`JWT_REFRESH_EXPIRES_IN`, bắt buộc có đơn vị thời gian), lưu dạng hash SHA-256 trong bảng `refresh_tokens` kèm `revokedAt` và `replacedByTokenId`.
+  - Hỗ trợ **Token Rotation** kèm khóa `pessimistic_write` và **Reuse Detection** chuẩn xác: mỗi lần làm mới kiểm tra trạng thái `user.isActive` trước `revokedAt` (đảm bảo trả đúng `403 user_deactivated` nếu tài khoản đã bị khóa), sau đó đánh dấu `revokedAt` và ghi `replacedByTokenId = newTokenId` cho token cũ rồi phát hành `accessToken` mới + xoay vòng cookie mới. Nếu một token **đã xoay vòng** (`revokedAt !== null && replacedByTokenId !== null`) bị tái sử dụng, hệ thống kích hoạt Reuse Detection (tăng `user.tokenVersion` và thu hồi toàn bộ `refresh_tokens`); còn token bị thu hồi chủ động (`replacedByTokenId === null`) chỉ bị từ chối `401 invalid_refresh_token` kèm xóa cookie.
   - Cron job `@nestjs/schedule` chạy lúc `03:00` hằng ngày tự động dọn các bản ghi `refresh_tokens` đã hết hạn.
 
 ### 1.3 Chuẩn Response & Error
@@ -94,14 +96,14 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 
 | Nhóm | Method | Endpoint | Xác thực | Rate Limit | HTTP thành công | Mô tả |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| Đăng ký | `POST` | `/api/v1/auth/register` | Public | 5 req / phút | `201 Created` | Đăng ký tài khoản mới (gán mặc định vai trò `user`) và trả về cặp token |
-| Đăng nhập | `POST` | `/api/v1/auth/login` | Public | 10 req / phút | `200 OK` | Đăng nhập bằng email & mật khẩu, trả về cặp token và `user` |
+| Đăng ký | `POST` | `/api/v1/auth/register` | Public | 5 req / phút | `201 Created` | Đăng ký tài khoản mới (gán mặc định vai trò `user`), trả về `UserResponseDto` (không tự cấp phiên/cookie) |
+| Đăng nhập | `POST` | `/api/v1/auth/login` | Public | 10 req / phút | `200 OK` | Đăng nhập bằng email & mật khẩu, trả về `{ accessToken, user }` và đặt `HttpOnly Cookie` `refresh_token` |
 | Tài khoản | `GET` | `/api/v1/auth/me` | Bearer JWT | 100 req / phút | `200 OK` | Lấy thông tin tài khoản, vai trò và quyền đang đăng nhập |
 | Tài khoản | `PATCH` | `/api/v1/auth/me` | Bearer JWT | 100 req / phút | `200 OK` | Cập nhật thông tin cá nhân (`name`, `description`, `gender`, `phone`) |
-| Tài khoản | `PATCH` | `/api/v1/auth/change-password` | Bearer JWT | 5 req / phút | `204 No Content` | Đổi mật khẩu cá nhân, tăng `tokenVersion` và thu hồi toàn bộ refresh token cũ |
-| Phiên | `POST` | `/api/v1/auth/refresh` | Public + Refresh Token | 20 req / phút | `200 OK` | Làm mới cặp `accessToken` và `refreshToken` (rotation) |
-| Phiên | `POST` | `/api/v1/auth/logout` | Public + Refresh Token | 20 req / phút | `204 No Content` | Đăng xuất và thu hồi refresh token hiện tại |
-| Phiên | `POST` | `/api/v1/auth/logout-all` | Bearer JWT | 100 req / phút | `204 No Content` | Đăng xuất toàn bộ thiết bị (tăng `tokenVersion` và thu hồi mọi refresh token của user) |
+| Tài khoản | `PATCH` | `/api/v1/auth/change-password` | Bearer JWT | 5 req / phút | `204 No Content` | Đổi mật khẩu cá nhân, tăng `tokenVersion`, thu hồi toàn bộ refresh token cũ và xóa cookie hiện tại |
+| Phiên | `POST` | `/api/v1/auth/refresh` | Cookie + CSRF | 20 req / phút | `200 OK` | Làm mới `accessToken` và xoay vòng `HttpOnly Cookie` `refresh_token` (body rỗng) |
+| Phiên | `POST` | `/api/v1/auth/logout` | Cookie + CSRF | 20 req / phút | `204 No Content` | Đăng xuất, thu hồi refresh token hiện tại và xóa `HttpOnly Cookie` (body rỗng) |
+| Phiên | `POST` | `/api/v1/auth/logout-all` | Bearer JWT | 100 req / phút | `204 No Content` | Đăng xuất toàn bộ thiết bị (tăng `tokenVersion`, thu hồi mọi refresh token và xóa cookie hiện tại) |
 
 > **Phân biệt phạm vi:** Các thao tác quản trị viên tạo/sửa/xóa/tìm kiếm người dùng khác (bao gồm chỉnh sửa `email`, `isActive`, `roleCodes`, lọc `gender`, tìm kiếm theo `email`/`name`/`phone`) nằm riêng tại nhóm `/api/v1/admin/users/*` và yêu cầu quyền RBAC `users.*`.
 
@@ -113,7 +115,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 - **Xác thực:** Public (`@Public()`)
 - **Rate limit:** `5` request / `60` giây
 - **Hành vi nghiệp vụ:**
-  - Chạy trong một database transaction: kiểm tra trùng `email`, hash mật khẩu bằng bcrypt (`saltRounds = 10`), gán mặc định vai trò `user`, kích hoạt `isActive = true` và phát hành ngay cặp `accessToken` + `refreshToken`.
+  - Chạy trong một database transaction: kiểm tra trùng `email`, hash mật khẩu bằng bcrypt (`saltRounds = 10`), gán mặc định vai trò `user`, kích hoạt `isActive = true` và trả về thông tin người dùng (`UserResponseDto`). Không tự cấp token hay đặt cookie phiên.
 
 **Request Body:**
 
@@ -141,10 +143,56 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 ```json
 {
   "success": true,
-  "message": "Yêu cầu thành công",
+  "message": "Đăng ký tài khoản thành công",
+  "data": {
+    "id": "3f1c2a4e-8b7d-4c1a-9e0f-5a6b7c8d9e10",
+    "email": "member@example.com",
+    "name": "Nguyen Van A",
+    "description": "Backend developer",
+    "gender": "male",
+    "phone": "0912345678",
+    "isActive": true,
+    "roles": ["user"],
+    "permissions": [],
+    "createdAt": "2026-12-04T13:30:00.000Z",
+    "updatedAt": "2026-12-04T13:30:00.000Z"
+  }
+}
+```
+
+**Mã lỗi có thể gặp:** `409 user_already_exists`, `422 request_payload_validation_error`, `429 too_many_requests`.
+
+---
+
+### 4.2 Đăng nhập — `POST /api/v1/auth/login`
+- **Xác thực:** Public (`@Public()`)
+- **Rate limit:** `10` request / `60` giây
+- **Hành vi nghiệp vụ:**
+  - Chống timing attack / email enumeration bằng cách so khớp dummy bcrypt hash nếu email không tồn tại.
+  - Chỉ kiểm tra `user.isActive` **sau khi** xác thực đúng mật khẩu để tránh lộ trạng thái tài khoản khi sai mật khẩu.
+  - Phát hành `accessToken` trong JSON body, lưu hash `refreshToken` vào DB và đặt `refreshToken` qua header `Set-Cookie` (`HttpOnly`, `Path=/api/v1/auth`, `SameSite=Lax`, `Secure` ở production).
+
+**Request Body:**
+
+| Trường | Kiểu | Bắt buộc | Mô tả |
+| :--- | :--- | :---: | :--- |
+| `email` | `string` | Có | Email đăng nhập |
+| `password` | `string` | Có | Mật khẩu tài khoản |
+
+```json
+{
+  "email": "member@example.com",
+  "password": "StrongPassword123"
+}
+```
+
+**Response `200 OK`** *(kèm header `Set-Cookie: refresh_token=...; HttpOnly; Path=/api/v1/auth; SameSite=Lax`)*:
+```json
+{
+  "success": true,
+  "message": "Đăng nhập thành công",
   "data": {
     "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "user": {
       "id": "3f1c2a4e-8b7d-4c1a-9e0f-5a6b7c8d9e10",
       "email": "member@example.com",
@@ -161,34 +209,6 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
   }
 }
 ```
-
-**Mã lỗi có thể gặp:** `409 user_already_exists`, `422 request_payload_validation_error`, `429 too_many_requests`.
-
----
-
-### 4.2 Đăng nhập — `POST /api/v1/auth/login`
-- **Xác thực:** Public (`@Public()`)
-- **Rate limit:** `10` request / `60` giây
-- **Hành vi nghiệp vụ:**
-  - Chống timing attack / email enumeration bằng cách so khớp dummy bcrypt hash nếu email không tồn tại.
-  - Chỉ kiểm tra `user.isActive` **sau khi** xác thực đúng mật khẩu để tránh lộ trạng thái tài khoản khi sai mật khẩu.
-  - Phát hành cặp `accessToken` + `refreshToken` và lưu hash refresh token vào DB.
-
-**Request Body:**
-
-| Trường | Kiểu | Bắt buộc | Mô tả |
-| :--- | :--- | :---: | :--- |
-| `email` | `string` | Có | Email đăng nhập |
-| `password` | `string` | Có | Mật khẩu tài khoản |
-
-```json
-{
-  "email": "member@example.com",
-  "password": "StrongPassword123"
-}
-```
-
-**Response `200 OK`:** Cùng cấu trúc `LoginResponseDto` như mục `4.1`.
 
 **Mã lỗi có thể gặp:** `401 invalid_credentials`, `403 user_deactivated`, `422 request_payload_validation_error`, `429 too_many_requests`.
 
@@ -281,65 +301,56 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 
 ---
 
-### 4.6 Làm mới cặp token — `POST /api/v1/auth/refresh`
-- **Xác thực:** Public (`@Public()`), bảo vệ bởi `JwtRefreshGuard` (đọc và xác thực `refreshToken` từ request body)
+### 4.6 Làm mới phiên — `POST /api/v1/auth/refresh`
+- **Xác thực:** Public (`@Public()`), bảo vệ bởi `CookieCsrfGuard` + `JwtRefreshGuard` (đọc và xác thực `refresh_token` từ `HttpOnly Cookie`)
+- **Headers bắt buộc:** `X-Requested-With: XMLHttpRequest` (kèm cookie trình duyệt tự đính kèm khi bật `withCredentials: true`)
 - **Rate limit:** `20` request / `60` giây
 - **Hành vi nghiệp vụ:**
   - Khóa bản ghi token trong transaction (`pessimistic_write`), đối chiếu `tokenHash`.
+  - Kiểm tra trạng thái `user` trước `revokedAt`: nếu user bị vô hiệu hóa (`isActive = false`), thu hồi token hiện tại (nếu chưa thu hồi), xóa cookie và trả `403 user_deactivated`.
   - Nếu token đã bị thu hồi trước đó (`revokedAt !== null`):
-    - Nếu `replacedByTokenId !== null` (token đã được xoay vòng sang token mới mà vẫn bị dùng lại): kích hoạt **Reuse Detection** → tăng `user.tokenVersion += 1`, thu hồi toàn bộ refresh token của user và trả `401 invalid_refresh_token`.
-    - Nếu `replacedByTokenId === null` (token bị thu hồi chủ động do `logout` / `logout-all` / `change-password` / `deactivated`): chỉ trả `401 invalid_refresh_token`, không tăng thêm `tokenVersion` và không ảnh hưởng phiên mới.
-  - Nếu user bị vô hiệu hóa (`isActive = false`): thu hồi luôn token hiện tại (`replacedByTokenId = null`) và trả `403 user_deactivated`.
-  - Nếu hợp lệ: cấp cặp `accessToken` + `refreshToken` mới, đồng thời đánh dấu `revokedAt = now` và `replacedByTokenId = newTokenId` cho token cũ trong cùng transaction.
+    - Nếu `replacedByTokenId !== null` (token đã được xoay vòng sang token mới mà vẫn bị dùng lại): kích hoạt **Reuse Detection** → tăng `user.tokenVersion += 1`, thu hồi toàn bộ refresh token của user, xóa cookie và trả `401 invalid_refresh_token`.
+    - Nếu `replacedByTokenId === null` (token bị thu hồi chủ động do `logout` / `logout-all` / `change-password` / `deactivated`): xóa cookie và trả `401 invalid_refresh_token`, không tăng thêm `tokenVersion` và không ảnh hưởng phiên mới.
+  - Nếu hợp lệ: cấp `accessToken` mới trong body, đặt `refreshToken` mới qua `Set-Cookie`, đồng thời đánh dấu `revokedAt = now` và `replacedByTokenId = newTokenId` cho token cũ trong cùng transaction.
 
-**Request Body:**
-```json
-{
-  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
+**Request Body:** Không yêu cầu (rỗng).
 
-**Response `200 OK`:**
+**Response `200 OK`** *(kèm header `Set-Cookie: refresh_token=<new>; HttpOnly; Path=/api/v1/auth`)*:
 ```json
 {
   "success": true,
-  "message": "Yêu cầu thành công",
+  "message": "Làm mới phiên đăng nhập thành công",
   "data": {
-    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
   }
 }
 ```
 
-**Mã lỗi có thể gặp:** `401 invalid_refresh_token`, `403 user_deactivated`, `422 request_payload_validation_error`, `429 too_many_requests`.
+**Mã lỗi có thể gặp:** `401 invalid_refresh_token`, `403 csrf_validation_failed`, `403 user_deactivated`, `429 too_many_requests`.
 
 ---
 
 ### 4.7 Đăng xuất phiên hiện tại — `POST /api/v1/auth/logout`
-- **Xác thực:** Public (`@Public()`), bảo vệ bởi `JwtRefreshGuard` (đọc và xác thực `refreshToken` từ request body — hoạt động cả khi access token đã hết hạn)
+- **Xác thực:** Public (`@Public()`), bảo vệ bởi `CookieCsrfGuard` + `JwtRefreshGuard` (đọc và xác thực `refresh_token` từ `HttpOnly Cookie` — hoạt động cả khi access token đã hết hạn)
+- **Headers bắt buộc:** `X-Requested-With: XMLHttpRequest`
 - **Rate limit:** `20` request / `60` giây
-- **Hành vi nghiệp vụ:** Xác thực chữ ký `refreshToken`, đối chiếu bản ghi theo `tokenId`, `userId` và `tokenHash` trong DB, sau đó thu hồi bản ghi token đó (atomic update với điều kiện `revokedAt IS NULL`, idempotent nếu đã thu hồi).
+- **Hành vi nghiệp vụ:** Xác thực chữ ký `refresh_token` trong cookie, đối chiếu bản ghi theo `tokenId`, `userId` và `tokenHash` trong DB, thu hồi bản ghi token đó (atomic update với điều kiện `revokedAt IS NULL`) và gửi header `Clear-Cookie` để xóa cookie khỏi trình duyệt (kể cả khi cookie đã hết hạn/hỏng trả `401`).
 
-**Request Body:**
-```json
-{
-  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
+**Request Body:** Không yêu cầu (rỗng).
 
-**Response:** `204 No Content` (body rỗng).
+**Response:** `204 No Content` (body rỗng, kèm `Clear-Cookie`).
 
-**Mã lỗi có thể gặp:** `401 invalid_refresh_token`, `422 request_payload_validation_error`, `429 too_many_requests`.
+**Mã lỗi có thể gặp:** `401 invalid_refresh_token`, `403 csrf_validation_failed`, `429 too_many_requests`.
 
 ---
 
 ### 4.8 Đăng xuất mọi thiết bị — `POST /api/v1/auth/logout-all`
 - **Xác thực:** `Authorization: Bearer <accessToken>`
-- **Hành vi nghiệp vụ:** Trong cùng một transaction, tăng `user.tokenVersion += 1` (vô hiệu hóa ngay lập tức mọi `accessToken` cũ trên các thiết bị khác) và thu hồi toàn bộ bản ghi `refresh_tokens` chưa hết hiệu lực (`revokedAt IS NULL`, giữ `replacedByTokenId = null`) thuộc về người dùng hiện tại.
+- **Hành vi nghiệp vụ:** Trong cùng một transaction, tăng `user.tokenVersion += 1` (vô hiệu hóa ngay lập tức mọi `accessToken` cũ trên các thiết bị khác), thu hồi toàn bộ bản ghi `refresh_tokens` chưa hết hiệu lực (`revokedAt IS NULL`, giữ `replacedByTokenId = null`) và xóa `HttpOnly Cookie` trên trình duyệt hiện tại.
 
 **Request Body:** Không yêu cầu.
 
-**Response:** `204 No Content` (body rỗng).
+**Response:** `204 No Content` (body rỗng, kèm `Clear-Cookie`).
 
 **Mã lỗi có thể gặp:** `401 unauthorized`, `403 user_deactivated`.
 
@@ -353,7 +364,8 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 | `400` | `password_unchanged` | `Mật khẩu mới phải khác mật khẩu hiện tại` | Mật khẩu mới trùng mật khẩu cũ khi đổi mật khẩu |
 | `401` | `unauthorized` | `Bạn cần đăng nhập để thực hiện thao tác này` | Thiếu header `Authorization`, access token sai/hết hạn, `tokenVersion` đã bị thu hồi hoặc user không còn tồn tại |
 | `401` | `invalid_credentials` | `Email hoặc mật khẩu không chính xác` | Sai email hoặc mật khẩu khi đăng nhập |
-| `401` | `invalid_refresh_token` | `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại` | Refresh token sai, hết hạn, không thuộc user hiện tại hoặc bị tái sử dụng (reuse detected) |
+| `401` | `invalid_refresh_token` | `Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại` | Refresh token cookie thiếu, sai, hết hạn, không thuộc user hiện tại hoặc bị tái sử dụng (reuse detected) |
+| `403` | `csrf_validation_failed` | `Yêu cầu bị từ chối vì lý do bảo mật, vui lòng tải lại trang và thử lại` | Thiếu header `X-Requested-With: XMLHttpRequest`, `Sec-Fetch-Site: cross-site` không hợp lệ hoặc `Origin`/`Referer` không thuộc `CORS_ORIGINS` |
 | `403` | `user_deactivated` | `Tài khoản của bạn đã bị vô hiệu hóa` | Tài khoản đã bị vô hiệu hóa (`isActive = false`) |
 | `404` | `user_not_found` | `Không tìm thấy thông tin tài khoản` | Không tìm thấy bản ghi người dùng khi cập nhật |
 | `409` | `user_already_exists` | `Email này đã được sử dụng` | Email đăng ký đã tồn tại trong hệ thống |
@@ -365,7 +377,7 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 ## 6. Tham chiếu mã nguồn liên quan
 
 - **Controller & Service:** `src/modules/auth/auth.controller.ts`, `src/modules/auth/auth.service.ts`, `src/modules/user/user.service.ts`
-- **DTOs:** `src/modules/auth/dto/` (`register.dto.ts`, `login.dto.ts`, `update-profile.dto.ts`, `change-password.dto.ts`, `refresh-token.dto.ts`, `login-response.dto.ts`, `refresh-token-response.dto.ts`), `src/common/dto/user-response.dto.ts`
-- **Entity, Enum & Constants:** `src/common/entity/user.entity.ts`, `src/common/entity/refresh-token.entity.ts`, `src/common/enum/user-gender.enum.ts`, `src/common/constant/user.constant.ts`, `src/common/constant/security.constant.ts`, `src/common/constant/error-response.constant.ts`
-- **Guards & Strategies:** `src/common/guard/jwt-auth.guard.ts`, `src/common/guard/jwt-refresh.guard.ts`, `src/common/strategy/jwt-access.strategy.ts`, `src/common/strategy/jwt-refresh.strategy.ts`
+- **DTOs:** `src/modules/auth/dto/` (`register.dto.ts`, `login.dto.ts`, `update-profile.dto.ts`, `change-password.dto.ts`, `login-response.dto.ts`, `refresh-token-response.dto.ts`), `src/common/dto/user-response.dto.ts`
+- **Entity, Enum & Constants:** `src/common/entity/user.entity.ts`, `src/common/entity/refresh-token.entity.ts`, `src/common/enum/user-gender.enum.ts`, `src/common/constant/auth.constant.ts`, `src/common/constant/user.constant.ts`, `src/common/constant/security.constant.ts`, `src/common/constant/error-response.constant.ts`
+- **Guards, Strategies & Cookie Utils:** `src/common/guard/jwt-auth.guard.ts`, `src/common/guard/jwt-refresh.guard.ts`, `src/common/guard/cookie-csrf.guard.ts`, `src/common/strategy/jwt-access.strategy.ts`, `src/common/strategy/jwt-refresh.strategy.ts`, `src/common/util/auth-cookie.util.ts`
 - **Tiến độ xây dựng theo Phase:** [docs/auth/README.md](./README.md)

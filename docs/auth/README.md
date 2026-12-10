@@ -16,6 +16,7 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] [Phase 6 — Chống Timing Attack, Siết `change-password` & Chính sách mật khẩu](./phase-6.md)
 - [x] [Phase 7 — Validate JWT Secrets khác nhau & Cấu hình `TRUST_PROXY`](./phase-7.md)
 - [x] [Phase 8 — Vô hiệu hóa tức thì Access Token (`tokenVersion`) & Chuẩn hóa Reuse Detection (`replacedByTokenId`)](./phase-8.md)
+- [x] [Phase 9 — Nâng cấp `HttpOnly Cookie` cho Refresh Token, Chống CSRF & Auth Hardening](./phase-9.md)
 
 ---
 
@@ -71,3 +72,10 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] Thêm cột `users.tokenVersion` (`int`, default `0`) kèm migration `AddUserTokenVersion1796824920000`, nhúng vào `JwtAccessPayload` và kiểm tra trong `JwtAccessStrategy`
 - [x] Tăng nguyên tử `tokenVersion` cùng transaction thu hồi `refresh_tokens` khi `logout-all`, `change-password`, `reuse_detected`, hoặc admin đổi mật khẩu / khóa tài khoản (giữ nguyên khi `logout` 1 thiết bị)
 - [x] Thêm cột `refresh_tokens.replacedByTokenId` kèm migration `AddRefreshTokenReplacedBy1796825980000` để phân biệt token xoay vòng bị tái sử dụng (`reuse_detected`) với token đã thu hồi chủ động (tránh tăng kép `tokenVersion` và đá nhầm phiên mới)
+
+### Phase 9 — Nâng cấp `HttpOnly Cookie` cho Refresh Token, Chống CSRF & Auth Hardening ([chi tiết](./phase-9.md))
+- [x] Tích hợp `cookie-parser`, cấu hình biến môi trường `AUTH_COOKIE_*` và siết `CORS_ORIGINS` không được dùng `*` ở `production`
+- [x] Chuyển `refreshToken` sang `HttpOnly Cookie` (`Path=/api/v1/auth`) cho `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/change-password`; bỏ `refreshToken` khỏi JSON request/response và xóa `RefreshTokenDto`
+- [x] Cập nhật `POST /api/v1/auth/register` chỉ tạo tài khoản và trả về `UserResponseDto` (không tự cấp phiên hay đặt cookie)
+- [x] Tạo `CookieCsrfGuard` (`X-Requested-With: XMLHttpRequest`, `Sec-Fetch-Site`, `Origin`/`Referer`) bảo vệ `/auth/refresh` và `/auth/logout` với mã lỗi `403 csrf_validation_failed`
+- [x] Hoàn tất 3 mục hardening: kiểm tra `user.isActive` trước `revokedAt` khi refresh, gắn `Cache-Control: no-store` cho `/api/v1/auth/*`, và siết regex `JWT_EXPIRES_IN_PATTERN` bắt buộc có đơn vị thời gian

@@ -1,6 +1,6 @@
 # `nest-base`
 
-Backend starter template xây dựng trên **NestJS 12**, **TypeScript 6 (ESM)**, **PostgreSQL 17 + TypeORM Migrations**, tích hợp sẵn **JWT Auth (Refresh Token Rotation)**, **RBAC động (`roles`/`permissions`)**, **Swagger** và **Docker**.
+Backend starter template xây dựng trên **NestJS 12**, **TypeScript 6 (ESM)**, **PostgreSQL 17 + TypeORM Migrations**, tích hợp sẵn **JWT Auth (`HttpOnly Cookie` Refresh Token Rotation + CSRF Guard)**, **RBAC động (`roles`/`permissions`)**, **Swagger** và **Docker**.
 
 ## Yêu cầu
 
