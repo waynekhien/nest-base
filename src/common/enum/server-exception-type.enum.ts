@@ -7,6 +7,7 @@ export enum ServerExceptionType {
   TOO_MANY_REQUESTS = 'too_many_requests',
   SERVICE_UNAVAILABLE = 'service_unavailable',
   REQUEST_PAYLOAD_VALIDATION_ERROR = 'request_payload_validation_error',
+  CSRF_VALIDATION_FAILED = 'csrf_validation_failed',
   INVALID_CREDENTIALS = 'invalid_credentials',
   INVALID_CURRENT_PASSWORD = 'invalid_current_password',
   PASSWORD_UNCHANGED = 'password_unchanged',

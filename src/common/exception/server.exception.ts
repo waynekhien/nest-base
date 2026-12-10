@@ -1,5 +1,6 @@
 import { HttpException } from '@nestjs/common';
 import type { ErrorResponseDefinition } from '../constant/error-response.constant.js';
+import type { ServerExceptionType } from '../enum/server-exception-type.enum.js';
 
 interface ServerExceptionOptions {
   details?: unknown;
@@ -7,6 +8,7 @@ interface ServerExceptionOptions {
 }
 
 export class ServerException extends HttpException {
+  public readonly errorCode: ServerExceptionType;
   public readonly details?: unknown;
 
   constructor(
@@ -16,6 +18,7 @@ export class ServerException extends HttpException {
     super({ ...errorResponse }, errorResponse.statusCode, {
       cause: options.cause,
     });
+    this.errorCode = errorResponse.errorCode;
     this.details = options.details;
   }
 

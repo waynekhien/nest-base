@@ -19,9 +19,11 @@ import { JwtAuthGuard } from './common/guard/jwt-auth.guard.js';
 import { RbacGuard } from './common/guard/rbac.guard.js';
 import { HttpLoggingInterceptor } from './common/interceptor/http-logging.interceptor.js';
 import { ResponseInterceptor } from './common/interceptor/response.interceptor.js';
+import { noStoreCacheMiddleware } from './common/middleware/no-store-cache.middleware.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { type EnvConfig, validateEnv } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
+import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { RoleModule } from './modules/role/role.module.js';
@@ -74,5 +76,6 @@ import { UserModule } from './modules/user/user.module.js';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer.apply(RequestIdMiddleware).forRoutes('{*path}');
+    consumer.apply(noStoreCacheMiddleware).forRoutes(AuthController);
   }
 }

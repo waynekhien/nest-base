@@ -49,6 +49,12 @@ export const ERROR_RESPONSE = {
     errorCode: ServerExceptionType.REQUEST_PAYLOAD_VALIDATION_ERROR,
     message: 'Dữ liệu gửi lên chưa hợp lệ, vui lòng kiểm tra lại',
   },
+  CSRF_VALIDATION_FAILED: {
+    statusCode: HttpStatus.FORBIDDEN,
+    errorCode: ServerExceptionType.CSRF_VALIDATION_FAILED,
+    message:
+      'Yêu cầu bị từ chối vì lý do bảo mật, vui lòng tải lại trang và thử lại',
+  },
   // Authentication & User
   INVALID_CREDENTIALS: {
     statusCode: HttpStatus.UNAUTHORIZED,

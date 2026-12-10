@@ -7,6 +7,12 @@ export const NO_STORE_CACHE_CONTROL = 'no-store';
 
 export const CORS_WILDCARD = '*';
 
+export const CSRF_HEADER_NAME = 'x-requested-with';
+export const CSRF_HEADER_SWAGGER_NAME = 'X-Requested-With';
+export const CSRF_HEADER_VALUE = 'XMLHttpRequest';
+export const SEC_FETCH_SITE_HEADER = 'sec-fetch-site';
+export const SEC_FETCH_SITE_CROSS_SITE = 'cross-site';
+
 export const DEFAULT_THROTTLE_TTL_MS = 60_000;
 export const DEFAULT_THROTTLE_LIMIT = 100;
 
