@@ -15,3 +15,5 @@ export const PHONE_MAX_LENGTH = 20;
 export const PHONE_PATTERN = /^\+?[0-9](?:[\s-]?[0-9]){6,19}$/;
 export const PHONE_INVALID_MESSAGE =
   'Số điện thoại không hợp lệ (7–20 chữ số, có thể bắt đầu bằng +)';
+export const DATE_OF_BIRTH_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+export const DATE_OF_BIRTH_MIN_YEAR = 1900;

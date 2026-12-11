@@ -8,6 +8,7 @@ import {
   ROLE_NAME_MAX_LENGTH,
 } from './rbac.constant.js';
 import {
+  DATE_OF_BIRTH_MIN_YEAR,
   DESCRIPTION_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
   NAME_MAX_LENGTH,
@@ -36,6 +37,10 @@ export const VALIDATION_MESSAGE = {
     'Giới tính không hợp lệ (chỉ chấp nhận male, female hoặc other)',
   PHONE_STRING: 'Số điện thoại phải là chuỗi ký tự',
   PHONE_MAX_LENGTH: `Số điện thoại tối đa ${PHONE_MAX_LENGTH} ký tự`,
+  DATE_OF_BIRTH_STRING: 'Ngày sinh phải là chuỗi ký tự',
+  DATE_OF_BIRTH_INVALID: 'Ngày sinh không hợp lệ (định dạng YYYY-MM-DD)',
+  DATE_OF_BIRTH_MIN: `Ngày sinh phải từ năm ${DATE_OF_BIRTH_MIN_YEAR} trở đi`,
+  DATE_OF_BIRTH_FUTURE: 'Ngày sinh không được lớn hơn ngày hiện tại',
   IS_ACTIVE_BOOLEAN: 'Trạng thái hoạt động phải là kiểu boolean',
   ROLE_CODES_ARRAY: 'Danh sách mã vai trò phải là một mảng',
   ROLE_CODES_MIN_SIZE: 'Phải chọn ít nhất 1 vai trò',
