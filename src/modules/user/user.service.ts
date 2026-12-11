@@ -29,6 +29,7 @@ export interface RegisterUserInput {
   description?: string | null;
   gender?: UserGender | null;
   phone?: string | null;
+  dateOfBirth?: string | null;
 }
 
 export interface UpdateOwnProfileInput {
@@ -36,6 +37,7 @@ export interface UpdateOwnProfileInput {
   description?: string | null;
   gender?: UserGender | null;
   phone?: string | null;
+  dateOfBirth?: string | null;
 }
 
 @Injectable()
@@ -61,6 +63,7 @@ export class UserService {
       description: createUserDto.description ?? null,
       gender: createUserDto.gender ?? null,
       phone: createUserDto.phone ?? null,
+      dateOfBirth: createUserDto.dateOfBirth ?? null,
       isActive: createUserDto.isActive,
       tokenVersion: INITIAL_TOKEN_VERSION,
       password: await hashPassword(createUserDto.password),
@@ -84,6 +87,7 @@ export class UserService {
       description: input.description ?? null,
       gender: input.gender ?? null,
       phone: input.phone ?? null,
+      dateOfBirth: input.dateOfBirth ?? null,
       isActive: true,
       tokenVersion: INITIAL_TOKEN_VERSION,
       password: await hashPassword(input.password),
@@ -211,6 +215,10 @@ export class UserService {
       user.phone = input.phone;
     }
 
+    if (input.dateOfBirth !== undefined) {
+      user.dateOfBirth = input.dateOfBirth;
+    }
+
     const savedUser = await this.saveUser(this.userRepository.manager, user);
 
     return mapUserToResponseDto(savedUser);
@@ -307,6 +315,10 @@ export class UserService {
 
     if (updateUserDto.phone !== undefined) {
       user.phone = updateUserDto.phone;
+    }
+
+    if (updateUserDto.dateOfBirth !== undefined) {
+      user.dateOfBirth = updateUserDto.dateOfBirth;
     }
 
     if (updateUserDto.isActive !== undefined) {

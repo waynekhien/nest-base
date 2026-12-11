@@ -24,6 +24,7 @@ import {
   PHONE_PATTERN,
 } from '../../../common/constant/user.constant.js';
 import { VALIDATION_MESSAGE } from '../../../common/constant/validation-message.constant.js';
+import { IsValidDateOfBirth } from '../../../common/decorator/is-valid-date-of-birth.decorator.js';
 import { IsValidPassword } from '../../../common/decorator/is-valid-password.decorator.js';
 import { UserGender } from '../../../common/enum/user-gender.enum.js';
 import { normalizeStringArray } from '../../../common/util/normalize-string-array.util.js';
@@ -105,6 +106,20 @@ export class CreateUserDto {
     message: PHONE_INVALID_MESSAGE,
   })
   phone?: string | null;
+
+  @ApiPropertyOptional({
+    example: '2000-05-15',
+    nullable: true,
+    type: String,
+    format: 'date',
+    description: 'Ngày sinh của người dùng (định dạng YYYY-MM-DD)',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsValidDateOfBirth()
+  dateOfBirth?: string | null;
 
   @ApiPropertyOptional({
     example: true,

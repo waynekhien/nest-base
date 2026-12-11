@@ -315,7 +315,7 @@ export class AuthController {
   @ResponseMessage(RESPONSE_MESSAGE.AUTH_UPDATE_PROFILE_SUCCESS)
   @ApiOperation({
     summary:
-      'Cập nhật thông tin cá nhân (tên, mô tả, giới tính và số điện thoại)',
+      'Cập nhật thông tin cá nhân (tên, mô tả, giới tính, số điện thoại và ngày sinh)',
   })
   @ApiSuccessResponse(UserResponseDto)
   @ApiUnauthorizedResponse({

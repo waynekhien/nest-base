@@ -16,6 +16,7 @@ import {
   PHONE_PATTERN,
 } from '../../../common/constant/user.constant.js';
 import { VALIDATION_MESSAGE } from '../../../common/constant/validation-message.constant.js';
+import { IsValidDateOfBirth } from '../../../common/decorator/is-valid-date-of-birth.decorator.js';
 import { UserGender } from '../../../common/enum/user-gender.enum.js';
 
 export class UpdateProfileDto {
@@ -78,4 +79,19 @@ export class UpdateProfileDto {
     message: PHONE_INVALID_MESSAGE,
   })
   phone?: string | null;
+
+  @ApiPropertyOptional({
+    example: '2000-05-15',
+    nullable: true,
+    type: String,
+    format: 'date',
+    description:
+      'Ngày sinh (định dạng YYYY-MM-DD, truyền null để xóa ngày sinh)',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsValidDateOfBirth()
+  dateOfBirth?: string | null;
 }
