@@ -39,6 +39,15 @@ export class UserResponseDto {
   })
   phone: string | null;
 
+  @ApiProperty({
+    example: '2000-05-15',
+    nullable: true,
+    type: String,
+    format: 'date',
+    description: 'Ngày sinh của người dùng (định dạng YYYY-MM-DD)',
+  })
+  dateOfBirth: string | null;
+
   @ApiProperty({ example: true, description: 'Trạng thái hoạt động' })
   isActive: boolean;
 

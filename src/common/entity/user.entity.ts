@@ -50,6 +50,9 @@ export class User {
   @Column({ type: 'varchar', length: PHONE_MAX_LENGTH, nullable: true })
   phone: string | null;
 
+  @Column({ type: 'date', nullable: true })
+  dateOfBirth: string | null;
+
   @Column({ type: 'boolean', default: true })
   isActive: boolean;
 

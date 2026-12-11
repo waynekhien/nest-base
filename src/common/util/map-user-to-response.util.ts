@@ -19,6 +19,7 @@ export function mapUserToResponseDto(user: User): UserResponseDto {
     description: user.description,
     gender: user.gender,
     phone: user.phone,
+    dateOfBirth: user.dateOfBirth,
     isActive: user.isActive,
     roles,
     permissions,
