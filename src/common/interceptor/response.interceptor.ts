@@ -12,8 +12,9 @@ import { DEFAULT_SUCCESS_MESSAGE_KEY } from '../constant/response.constant.js';
 import { RAW_RESPONSE_KEY } from '../decorator/raw-response.decorator.js';
 import { RESPONSE_MESSAGE_KEY } from '../decorator/response-message.decorator.js';
 import { SuccessResponseDto } from '../dto/success-response.dto.js';
-import { EN_TRANSLATIONS } from '../i18n/en.translation.js';
+import { I18nService } from '../i18n/i18n.service.js';
 import type { TranslationKey } from '../i18n/i18n.type.js';
+import type { RequestWithId } from '../interface/request-with-id.interface.js';
 import { isPaginatedResult } from '../util/is-paginated-result.util.js';
 
 interface HttpResponseWithStatusCode {
@@ -22,7 +23,10 @@ interface HttpResponseWithStatusCode {
 
 @Injectable()
 export class ResponseInterceptor implements NestInterceptor {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly i18nService: I18nService,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const isRawResponse = this.reflector.getAllAndOverride<boolean | undefined>(
@@ -37,12 +41,14 @@ export class ResponseInterceptor implements NestInterceptor {
     const customMessageKey = this.reflector.getAllAndOverride<
       TranslationKey | undefined
     >(RESPONSE_MESSAGE_KEY, [context.getHandler(), context.getClass()]);
-    const successMessage =
-      EN_TRANSLATIONS[customMessageKey ?? DEFAULT_SUCCESS_MESSAGE_KEY];
-
-    const response = context
-      .switchToHttp()
-      .getResponse<HttpResponseWithStatusCode>();
+    const httpContext = context.switchToHttp();
+    const request = httpContext.getRequest<RequestWithId>();
+    const response = httpContext.getResponse<HttpResponseWithStatusCode>();
+    const locale = this.i18nService.resolveRequestLocale(request);
+    const successMessage = this.i18nService.translate(
+      customMessageKey ?? DEFAULT_SUCCESS_MESSAGE_KEY,
+      locale,
+    );
 
     return next.handle().pipe(
       map((body: unknown) => {

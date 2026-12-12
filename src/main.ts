@@ -15,6 +15,7 @@ import {
   SWAGGER_NO_CACHE_PATHS,
 } from './common/constant/route-prefix.constant.js';
 import { ServerException } from './common/exception/server.exception.js';
+import { I18nService } from './common/i18n/i18n.service.js';
 import { noStoreCacheMiddleware } from './common/middleware/no-store-cache.middleware.js';
 import { formatValidationErrors } from './common/util/format-validation-errors.util.js';
 import { parseCorsOrigins } from './common/util/parse-cors-origins.util.js';
@@ -24,6 +25,7 @@ import type { EnvConfig } from './config/env.validation.js';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService<EnvConfig, true>);
+  const i18nService = app.get(I18nService);
 
   const nodeEnv = configService.get('NODE_ENV', { infer: true });
   const configuredSwaggerEnabled = configService.get('SWAGGER_ENABLED', {
@@ -58,7 +60,13 @@ async function bootstrap() {
       exceptionFactory: (errors: ValidationError[]) =>
         ServerException.fromErrorResponse(
           ERROR_RESPONSE.REQUEST_PAYLOAD_VALIDATION_ERROR,
-          { details: formatValidationErrors(errors) },
+          {
+            details: formatValidationErrors(
+              errors,
+              i18nService,
+              i18nService.getCurrentLocale(),
+            ),
+          },
         ),
     }),
   );
