@@ -1,5 +1,6 @@
 import { ValidationTypes, type ValidationError } from 'class-validator';
-import { buildNonWhitelistedPropertyMessage } from '../constant/validation-message.constant.js';
+import { VALIDATION_MESSAGE } from '../constant/validation-message.constant.js';
+import { EN_TRANSLATIONS } from '../i18n/en.translation.js';
 
 function formatConstraintMessage(
   constraintKey: string,
@@ -7,7 +8,10 @@ function formatConstraintMessage(
   propertyPath: string,
 ): string {
   if (constraintKey === ValidationTypes.WHITELIST) {
-    return buildNonWhitelistedPropertyMessage(propertyPath);
+    return EN_TRANSLATIONS[VALIDATION_MESSAGE.NON_WHITELISTED_PROPERTY].replace(
+      '{property}',
+      propertyPath,
+    );
   }
 
   return message;

@@ -11,7 +11,6 @@ import {
 import {
   DESCRIPTION_MAX_LENGTH,
   NAME_MAX_LENGTH,
-  PHONE_INVALID_MESSAGE,
   PHONE_MAX_LENGTH,
   PHONE_PATTERN,
 } from '../../../common/constant/user.constant.js';
@@ -76,7 +75,7 @@ export class UpdateProfileDto {
   @IsString({ message: VALIDATION_MESSAGE.PHONE_STRING })
   @MaxLength(PHONE_MAX_LENGTH, { message: VALIDATION_MESSAGE.PHONE_MAX_LENGTH })
   @Matches(PHONE_PATTERN, {
-    message: PHONE_INVALID_MESSAGE,
+    message: VALIDATION_MESSAGE.PHONE_INVALID,
   })
   phone?: string | null;
 
