@@ -14,7 +14,7 @@ Xem tài liệu kiến trúc tổng quan tại [overview.md](./overview.md).
 
 - [x] [Phase 1 — Hạ tầng i18n Cốt lõi (`AppLocale`, `Accept-Language` Parser, `AsyncLocalStorage`, `I18nModule` & `I18nMiddleware`)](./phase-1.md)
 - [x] [Phase 2 — Từ điển Dịch chuẩn Strict TypeScript (`en` / `vi`) & Chuyển đổi Constants sang Translation Keys](./phase-2.md)
-- [ ] [Phase 3 — Tích hợp i18n vào `ResponseInterceptor`, `AllExceptionFilter`, `ValidationPipe`, `Throttler`, Pipes & Services](./phase-3.md)
+- [x] [Phase 3 — Tích hợp i18n vào `ResponseInterceptor`, `AllExceptionFilter`, `ValidationPipe`, `Throttler`, Pipes & Services](./phase-3.md)
 - [ ] [Phase 4 — Tài liệu Swagger (`Accept-Language`), Kiểm chứng End-to-End & Hardening BE](./phase-4.md)
 
 ---
@@ -37,11 +37,11 @@ Xem tài liệu kiến trúc tổng quan tại [overview.md](./overview.md).
 - [x] Siết kiểu `@ResponseMessage(messageKey: TranslationKey)` và mở rộng `ServerException` lưu `messageKey` + `messageParams`
 
 ### Phase 3 — Tích hợp vào Pipeline Request / Response / Exception / Validation ([chi tiết](./phase-3.md))
-- [ ] Đăng ký `I18nModule` và áp dụng `I18nMiddleware` cho `'{*path}'` trong `src/app.module.ts`
-- [ ] Cập nhật `ResponseInterceptor` tự động dịch `messageKey ?? DEFAULT_SUCCESS_MESSAGE_KEY` theo locale của request
-- [ ] Cập nhật `AllExceptionFilter` tự động dịch `ServerException`, `ThrottlerException` (`429`), NestJS default `404` (`Cannot ...`) và lỗi hệ thống `500` (kèm fallback đọc trực tiếp `request.headers['accept-language']` khi lỗi xảy ra trước route middleware như lỗi parse JSON `400`)
-- [ ] Cập nhật `format-validation-errors.util.ts` và `ValidationPipe` trong `src/main.ts` dịch toàn bộ lỗi validate theo trường và thuộc tính `forbidNonWhitelisted`
-- [ ] Cập nhật `ParseUuidParamPipe`, `HealthService`, và `ThrottlerModule` dùng `TranslationKey` thay cho chuỗi cứng
+- [x] Đăng ký `I18nModule` và áp dụng `I18nMiddleware` cho `'{*path}'` trong `src/app.module.ts`
+- [x] Cập nhật `ResponseInterceptor` tự động dịch `messageKey ?? DEFAULT_SUCCESS_MESSAGE_KEY` theo locale của request
+- [x] Cập nhật `AllExceptionFilter` tự động dịch `ServerException`, `ThrottlerException` (`429`), NestJS default `404` (`Cannot ...`), `body-parser` `400` và lỗi hệ thống `500` (kèm fallback đọc trực tiếp `request.headers['accept-language']` và gắn header `Content-Language` / `Vary: Accept-Language` qua `applyLocaleResponseHeaders`)
+- [x] Cập nhật `format-validation-errors.util.ts` và `ValidationPipe` trong `src/main.ts` dịch toàn bộ lỗi validate theo trường và thuộc tính `forbidNonWhitelisted`
+- [x] Cập nhật `ParseUuidParamPipe`, `HealthService`, và `ThrottlerModule` dùng `TranslationKey` thay cho chuỗi cứng
 
 ### Phase 4 — Tài liệu Swagger, Kiểm chứng End-to-End & Hardening ([chi tiết](./phase-4.md))
 - [ ] Bổ sung mô tả header `Accept-Language` (`en` / `vi`, mặc định `en`) trong tài liệu Swagger tại `src/main.ts`
