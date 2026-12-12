@@ -12,7 +12,7 @@ Xem tài liệu kiến trúc tổng quan tại [overview.md](./overview.md).
 
 ## Tổng quan các Phase
 
-- [ ] [Phase 1 — Hạ tầng i18n Cốt lõi (`AppLocale`, `Accept-Language` Parser, `AsyncLocalStorage`, `I18nModule` & `I18nMiddleware`)](./phase-1.md)
+- [x] [Phase 1 — Hạ tầng i18n Cốt lõi (`AppLocale`, `Accept-Language` Parser, `AsyncLocalStorage`, `I18nModule` & `I18nMiddleware`)](./phase-1.md)
 - [ ] [Phase 2 — Từ điển Dịch chuẩn Strict TypeScript (`en` / `vi`) & Chuyển đổi Constants sang Translation Keys](./phase-2.md)
 - [ ] [Phase 3 — Tích hợp i18n vào `ResponseInterceptor`, `AllExceptionFilter`, `ValidationPipe`, `Throttler`, Pipes & Services](./phase-3.md)
 - [ ] [Phase 4 — Tài liệu Swagger (`Accept-Language`), Kiểm chứng End-to-End & Hardening BE](./phase-4.md)
@@ -22,12 +22,12 @@ Xem tài liệu kiến trúc tổng quan tại [overview.md](./overview.md).
 ## Chi tiết nhanh theo từng Phase
 
 ### Phase 1 — Hạ tầng i18n Cốt lõi ([chi tiết](./phase-1.md))
-- [ ] Tạo `src/common/enum/locale.enum.ts` (`AppLocale.EN = 'en'`, `AppLocale.VI = 'vi'`)
-- [ ] Tạo `src/common/constant/i18n.constant.ts` (`DEFAULT_LOCALE = AppLocale.EN`, `SUPPORTED_LOCALES`, tên header chuẩn HTTP)
-- [ ] Tạo `src/common/util/parse-accept-language.util.ts` phân tích header `Accept-Language` chuẩn RFC 7231 (`q`-weight, khớp ngôn ngữ gốc `vi-VN` → `vi`, bỏ qua `q=0`, fallback `en`)
-- [ ] Tạo `src/common/i18n/i18n.context.ts` dùng `AsyncLocalStorage<AppLocale>` (`node:async_hooks`)
-- [ ] Tạo `src/common/i18n/i18n.type.ts`, `src/common/i18n/i18n.service.ts` và `@Global()` `src/common/i18n/i18n.module.ts`
-- [ ] Tạo `src/common/middleware/i18n.middleware.ts` gắn `request.locale`, set header `Content-Language` + `Vary: Accept-Language`, và mở rộng `RequestWithId`
+- [x] Tạo `src/common/enum/locale.enum.ts` (`AppLocale.EN = 'en'`, `AppLocale.VI = 'vi'`)
+- [x] Tạo `src/common/constant/i18n.constant.ts` (`DEFAULT_LOCALE = AppLocale.EN`, `SUPPORTED_LOCALES`, tên header chuẩn HTTP)
+- [x] Tạo `src/common/util/parse-accept-language.util.ts` phân tích header `Accept-Language` chuẩn RFC 7231 (`q`-weight, khớp ngôn ngữ gốc `vi-VN` → `vi`, bỏ qua `q=0`, fallback `en`)
+- [x] Tạo `src/common/i18n/i18n.context.ts` dùng `AsyncLocalStorage<AppLocale>` (`node:async_hooks`)
+- [x] Tạo `src/common/i18n/i18n.type.ts`, `src/common/i18n/i18n.service.ts` và `@Global()` `src/common/i18n/i18n.module.ts`
+- [x] Tạo `src/common/middleware/i18n.middleware.ts` gắn `request.locale`, set header `Content-Language` + `Vary: Accept-Language`, và mở rộng `RequestWithId`
 
 ### Phase 2 — Từ điển Dịch chuẩn Strict TypeScript & Translation Keys ([chi tiết](./phase-2.md))
 - [ ] Tạo `src/common/i18n/en.translation.ts` (nguồn chuẩn cho `TranslationKey`) và `src/common/i18n/vi.translation.ts` (`satisfies Record<TranslationKey, string>` bắt lỗi thiếu key lúc biên dịch)
