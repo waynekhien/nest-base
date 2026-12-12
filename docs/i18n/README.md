@@ -1,0 +1,50 @@
+# Tiến độ phát triển — `nest-base` (Module Đa ngôn ngữ / i18n)
+
+File tổng dùng để theo dõi tiến độ triển khai module **Đa ngôn ngữ (`i18n`)** trên Backend `nest-base` (hỗ trợ **Tiếng Anh `en` — mặc định** và **Tiếng Việt `vi`**).
+
+Quy ước trạng thái:
+- `[x]` — Đã hoàn thành và kiểm chứng
+- `[ ]` — Chưa thực hiện
+
+Xem tài liệu kiến trúc tổng quan tại [overview.md](./overview.md).
+
+---
+
+## Tổng quan các Phase
+
+- [ ] [Phase 1 — Hạ tầng i18n Cốt lõi (`AppLocale`, `Accept-Language` Parser, `AsyncLocalStorage`, `I18nModule` & `I18nMiddleware`)](./phase-1.md)
+- [ ] [Phase 2 — Từ điển Dịch chuẩn Strict TypeScript (`en` / `vi`) & Chuyển đổi Constants sang Translation Keys](./phase-2.md)
+- [ ] [Phase 3 — Tích hợp i18n vào `ResponseInterceptor`, `AllExceptionFilter`, `ValidationPipe`, `Throttler`, Pipes & Services](./phase-3.md)
+- [ ] [Phase 4 — Tài liệu Swagger (`Accept-Language`), Kiểm chứng End-to-End & Hardening BE](./phase-4.md)
+
+---
+
+## Chi tiết nhanh theo từng Phase
+
+### Phase 1 — Hạ tầng i18n Cốt lõi ([chi tiết](./phase-1.md))
+- [ ] Tạo `src/common/enum/locale.enum.ts` (`AppLocale.EN = 'en'`, `AppLocale.VI = 'vi'`)
+- [ ] Tạo `src/common/constant/i18n.constant.ts` (`DEFAULT_LOCALE = AppLocale.EN`, `SUPPORTED_LOCALES`, tên header chuẩn HTTP)
+- [ ] Tạo `src/common/util/parse-accept-language.util.ts` phân tích header `Accept-Language` chuẩn RFC 7231 (`q`-weight, khớp ngôn ngữ gốc `vi-VN` → `vi`, bỏ qua `q=0`, fallback `en`)
+- [ ] Tạo `src/common/i18n/i18n.context.ts` dùng `AsyncLocalStorage<AppLocale>` (`node:async_hooks`)
+- [ ] Tạo `src/common/i18n/i18n.type.ts`, `src/common/i18n/i18n.service.ts` và `@Global()` `src/common/i18n/i18n.module.ts`
+- [ ] Tạo `src/common/middleware/i18n.middleware.ts` gắn `request.locale`, set header `Content-Language` + `Vary: Accept-Language`, và mở rộng `RequestWithId`
+
+### Phase 2 — Từ điển Dịch chuẩn Strict TypeScript & Translation Keys ([chi tiết](./phase-2.md))
+- [ ] Tạo `src/common/i18n/en.translation.ts` (nguồn chuẩn cho `TranslationKey`) và `src/common/i18n/vi.translation.ts` (`satisfies Record<TranslationKey, string>` bắt lỗi thiếu key lúc biên dịch)
+- [ ] Bao phủ đầy đủ toàn bộ thông điệp BE: `error.*` (21 mã lỗi), `response.*` (9 thông điệp thành công), `validation.*` (50 thông điệp validate gồm `nonWhitelistedProperty` & `phoneInvalid`), và `health.*` (2 thông điệp DB health)
+- [ ] Chuyển `ERROR_RESPONSE` (`error-response.constant.ts`), `RESPONSE_MESSAGE` (`response.constant.ts`) và `VALIDATION_MESSAGE` (`validation-message.constant.ts`) sang sử dụng `TranslationKey` có kiểm kiểu nghiêm ngặt
+- [ ] Gộp `PHONE_INVALID_MESSAGE` từ `user.constant.ts` vào `VALIDATION_MESSAGE.PHONE_INVALID` và cập nhật các DTO liên quan
+- [ ] Siết kiểu `@ResponseMessage(messageKey: TranslationKey)` và mở rộng `ServerException` lưu `messageKey` + `messageParams`
+
+### Phase 3 — Tích hợp vào Pipeline Request / Response / Exception / Validation ([chi tiết](./phase-3.md))
+- [ ] Đăng ký `I18nModule` và áp dụng `I18nMiddleware` cho `'{*path}'` trong `src/app.module.ts`
+- [ ] Cập nhật `ResponseInterceptor` tự động dịch `messageKey ?? DEFAULT_SUCCESS_MESSAGE_KEY` theo locale của request
+- [ ] Cập nhật `AllExceptionFilter` tự động dịch `ServerException`, `ThrottlerException` (`429`), NestJS default `404` (`Cannot ...`) và lỗi hệ thống `500` (kèm fallback đọc trực tiếp `request.headers['accept-language']` khi lỗi xảy ra trước route middleware như lỗi parse JSON `400`)
+- [ ] Cập nhật `format-validation-errors.util.ts` và `ValidationPipe` trong `src/main.ts` dịch toàn bộ lỗi validate theo trường và thuộc tính `forbidNonWhitelisted`
+- [ ] Cập nhật `ParseUuidParamPipe`, `HealthService`, và `ThrottlerModule` dùng `TranslationKey` thay cho chuỗi cứng
+
+### Phase 4 — Tài liệu Swagger, Kiểm chứng End-to-End & Hardening ([chi tiết](./phase-4.md))
+- [ ] Bổ sung mô tả header `Accept-Language` (`en` / `vi`, mặc định `en`) trong tài liệu Swagger tại `src/main.ts`
+- [ ] Kiểm chứng tự động: `yarn lint` (`oxlint --type-aware`), `yarn tsc --noEmit`, `yarn build`
+- [ ] Kiểm thử HTTP end-to-end với `Accept-Language: en`, `Accept-Language: vi`, `Accept-Language: vi-VN,vi;q=0.9,en;q=0.8`, không gửi header, và header không hỗ trợ (`fr-FR`) trên tất cả nhóm lỗi (`400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`, `503`) và response thành công (`200`, `201`, `204`)
+- [ ] Xác minh phản hồi tương thích 100% với Frontend `react-project-base` khi đổi ngôn ngữ thời gian thực
