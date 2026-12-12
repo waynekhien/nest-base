@@ -12,14 +12,14 @@ import {
 } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { ERROR_RESPONSE } from './common/constant/error-response.constant.js';
 import { API_ROUTE_PREFIX } from './common/constant/route-prefix.constant.js';
 import { AllExceptionFilter } from './common/filter/all-exception.filter.js';
 import { JwtAuthGuard } from './common/guard/jwt-auth.guard.js';
 import { RbacGuard } from './common/guard/rbac.guard.js';
-import { EN_TRANSLATIONS } from './common/i18n/en.translation.js';
+import { I18nModule } from './common/i18n/i18n.module.js';
 import { HttpLoggingInterceptor } from './common/interceptor/http-logging.interceptor.js';
 import { ResponseInterceptor } from './common/interceptor/response.interceptor.js';
+import { I18nMiddleware } from './common/middleware/i18n.middleware.js';
 import { noStoreCacheMiddleware } from './common/middleware/no-store-cache.middleware.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { type EnvConfig, validateEnv } from './config/env.validation.js';
@@ -36,12 +36,11 @@ import { UserModule } from './modules/user/user.module.js';
       isGlobal: true,
       validate: validateEnv,
     }),
+    I18nModule,
     ScheduleModule.forRoot(),
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService<EnvConfig, true>) => ({
-        errorMessage:
-          EN_TRANSLATIONS[ERROR_RESPONSE.TOO_MANY_REQUESTS.messageKey],
         throttlers: [
           {
             ttl: configService.get('THROTTLE_TTL_MS', { infer: true }),
@@ -77,7 +76,7 @@ import { UserModule } from './modules/user/user.module.js';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestIdMiddleware).forRoutes('{*path}');
+    consumer.apply(RequestIdMiddleware, I18nMiddleware).forRoutes('{*path}');
     consumer.apply(noStoreCacheMiddleware).forRoutes(AuthController);
   }
 }
