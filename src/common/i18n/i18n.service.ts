@@ -8,6 +8,7 @@ import {
   isSupportedLocale,
   parseAcceptLanguage,
 } from '../util/parse-accept-language.util.js';
+import { EN_TRANSLATIONS } from './en.translation.js';
 import { getLocaleFromContext } from './i18n.context.js';
 import type {
   LocaleAwareRequest,
@@ -15,14 +16,14 @@ import type {
   TranslationKey,
   TranslationParams,
 } from './i18n.type.js';
+import { VI_TRANSLATIONS } from './vi.translation.js';
 
 const INTERPOLATION_TOKEN_PATTERN = /\{([a-zA-Z0-9_]+)\}/g;
 
-const EMPTY_TRANSLATION_DICTIONARIES: Record<AppLocale, TranslationDictionary> =
-  {
-    [AppLocale.EN]: {},
-    [AppLocale.VI]: {},
-  };
+const TRANSLATION_DICTIONARIES: Record<AppLocale, TranslationDictionary> = {
+  [AppLocale.EN]: EN_TRANSLATIONS,
+  [AppLocale.VI]: VI_TRANSLATIONS,
+};
 
 function interpolateTemplate(
   template: string,
@@ -47,7 +48,7 @@ function interpolateTemplate(
 @Injectable()
 export class I18nService {
   private readonly dictionaries: Record<AppLocale, TranslationDictionary> =
-    EMPTY_TRANSLATION_DICTIONARIES;
+    TRANSLATION_DICTIONARIES;
 
   getCurrentLocale(): AppLocale {
     return getLocaleFromContext() ?? DEFAULT_LOCALE;
@@ -76,14 +77,9 @@ export class I18nService {
     params?: TranslationParams,
   ): string {
     const targetLocale = locale ?? this.getCurrentLocale();
-    const targetDictionary = this.dictionaries[targetLocale];
-    const fallbackDictionary = this.dictionaries[DEFAULT_LOCALE];
-
-    const template = Object.hasOwn(targetDictionary, key)
-      ? targetDictionary[key]
-      : Object.hasOwn(fallbackDictionary, key)
-        ? fallbackDictionary[key]
-        : key;
+    const template =
+      this.dictionaries[targetLocale][key] ??
+      this.dictionaries[DEFAULT_LOCALE][key];
 
     return interpolateTemplate(template, params);
   }
