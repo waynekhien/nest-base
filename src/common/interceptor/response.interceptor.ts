@@ -8,10 +8,12 @@ import {
 import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { DEFAULT_SUCCESS_MESSAGE } from '../constant/response.constant.js';
+import { DEFAULT_SUCCESS_MESSAGE_KEY } from '../constant/response.constant.js';
 import { RAW_RESPONSE_KEY } from '../decorator/raw-response.decorator.js';
 import { RESPONSE_MESSAGE_KEY } from '../decorator/response-message.decorator.js';
 import { SuccessResponseDto } from '../dto/success-response.dto.js';
+import { EN_TRANSLATIONS } from '../i18n/en.translation.js';
+import type { TranslationKey } from '../i18n/i18n.type.js';
 import { isPaginatedResult } from '../util/is-paginated-result.util.js';
 
 interface HttpResponseWithStatusCode {
@@ -32,11 +34,11 @@ export class ResponseInterceptor implements NestInterceptor {
       return next.handle();
     }
 
-    const customMessage = this.reflector.getAllAndOverride<string | undefined>(
-      RESPONSE_MESSAGE_KEY,
-      [context.getHandler(), context.getClass()],
-    );
-    const successMessage = customMessage ?? DEFAULT_SUCCESS_MESSAGE;
+    const customMessageKey = this.reflector.getAllAndOverride<
+      TranslationKey | undefined
+    >(RESPONSE_MESSAGE_KEY, [context.getHandler(), context.getClass()]);
+    const successMessage =
+      EN_TRANSLATIONS[customMessageKey ?? DEFAULT_SUCCESS_MESSAGE_KEY];
 
     const response = context
       .switchToHttp()
