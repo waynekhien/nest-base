@@ -7,11 +7,6 @@ import { ServerException } from '../../common/exception/server.exception.js';
 import type { EnvConfig } from '../../config/env.validation.js';
 import { HealthResponseDto } from './dto/health-response.dto.js';
 
-const DATABASE_NOT_INITIALIZED_MESSAGE =
-  'Kết nối cơ sở dữ liệu chưa được khởi tạo';
-const DATABASE_HEALTH_CHECK_FAILED_MESSAGE =
-  'Kiểm tra kết nối cơ sở dữ liệu thất bại';
-
 @Injectable()
 export class HealthService {
   constructor(
@@ -22,21 +17,21 @@ export class HealthService {
 
   async check(): Promise<HealthResponseDto> {
     if (!this.dataSource.isInitialized) {
-      throw ServerException.fromErrorResponse({
-        ...ERROR_RESPONSE.SERVICE_UNAVAILABLE,
-        message: DATABASE_NOT_INITIALIZED_MESSAGE,
-      });
+      throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.SERVICE_UNAVAILABLE,
+        { messageKey: 'health.databaseNotInitialized' },
+      );
     }
 
     try {
       await this.dataSource.query('SELECT 1');
     } catch (error: unknown) {
       throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.SERVICE_UNAVAILABLE,
         {
-          ...ERROR_RESPONSE.SERVICE_UNAVAILABLE,
-          message: DATABASE_HEALTH_CHECK_FAILED_MESSAGE,
+          messageKey: 'health.databaseHealthCheckFailed',
+          cause: error,
         },
-        { cause: error },
       );
     }
 

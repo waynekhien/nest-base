@@ -1,12 +1,15 @@
-export const DEFAULT_SUCCESS_MESSAGE = 'Yêu cầu thành công';
+import type { TranslationKey } from '../i18n/i18n.type.js';
+
+export const DEFAULT_SUCCESS_MESSAGE_KEY: TranslationKey =
+  'response.defaultSuccess';
 
 export const RESPONSE_MESSAGE = {
-  AUTH_REGISTER_SUCCESS: 'Đăng ký tài khoản thành công',
-  AUTH_LOGIN_SUCCESS: 'Đăng nhập thành công',
-  AUTH_REFRESH_SUCCESS: 'Làm mới phiên đăng nhập thành công',
-  AUTH_UPDATE_PROFILE_SUCCESS: 'Cập nhật thông tin cá nhân thành công',
-  USER_CREATE_SUCCESS: 'Tạo người dùng thành công',
-  USER_UPDATE_SUCCESS: 'Cập nhật người dùng thành công',
-  ROLE_CREATE_SUCCESS: 'Tạo vai trò thành công',
-  ROLE_UPDATE_SUCCESS: 'Cập nhật vai trò thành công',
-} as const;
+  AUTH_REGISTER_SUCCESS: 'response.authRegisterSuccess',
+  AUTH_LOGIN_SUCCESS: 'response.authLoginSuccess',
+  AUTH_REFRESH_SUCCESS: 'response.authRefreshSuccess',
+  AUTH_UPDATE_PROFILE_SUCCESS: 'response.authUpdateProfileSuccess',
+  USER_CREATE_SUCCESS: 'response.userCreateSuccess',
+  USER_UPDATE_SUCCESS: 'response.userUpdateSuccess',
+  ROLE_CREATE_SUCCESS: 'response.roleCreateSuccess',
+  ROLE_UPDATE_SUCCESS: 'response.roleUpdateSuccess',
+} as const satisfies Record<string, TranslationKey>;
