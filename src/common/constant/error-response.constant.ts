@@ -1,10 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
 import { ServerExceptionType } from '../enum/server-exception-type.enum.js';
+import type { TranslationKey } from '../i18n/i18n.type.js';
 
 export interface ErrorResponseDefinition {
   statusCode: number;
   errorCode: ServerExceptionType;
-  message: string;
+  messageKey: TranslationKey;
 }
 
 export const ERROR_RESPONSE = {
@@ -12,109 +13,108 @@ export const ERROR_RESPONSE = {
   INTERNAL_SERVER_ERROR: {
     statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
     errorCode: ServerExceptionType.INTERNAL_SERVER_ERROR,
-    message: 'Lỗi hệ thống, vui lòng thử lại sau',
+    messageKey: 'error.internalServerError',
   },
   BAD_REQUEST: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.BAD_REQUEST,
-    message: 'Yêu cầu không hợp lệ',
+    messageKey: 'error.badRequest',
   },
   UNAUTHORIZED: {
     statusCode: HttpStatus.UNAUTHORIZED,
     errorCode: ServerExceptionType.UNAUTHORIZED,
-    message: 'Bạn cần đăng nhập để thực hiện thao tác này',
+    messageKey: 'error.unauthorized',
   },
   RESOURCE_FORBIDDEN: {
     statusCode: HttpStatus.FORBIDDEN,
     errorCode: ServerExceptionType.RESOURCE_FORBIDDEN,
-    message: 'Bạn không có quyền thực hiện thao tác này',
+    messageKey: 'error.resourceForbidden',
   },
   RESOURCE_NOT_FOUND: {
     statusCode: HttpStatus.NOT_FOUND,
     errorCode: ServerExceptionType.RESOURCE_NOT_FOUND,
-    message: 'Không tìm thấy tài nguyên yêu cầu',
+    messageKey: 'error.resourceNotFound',
   },
   TOO_MANY_REQUESTS: {
     statusCode: HttpStatus.TOO_MANY_REQUESTS,
     errorCode: ServerExceptionType.TOO_MANY_REQUESTS,
-    message: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút',
+    messageKey: 'error.tooManyRequests',
   },
   SERVICE_UNAVAILABLE: {
     statusCode: HttpStatus.SERVICE_UNAVAILABLE,
     errorCode: ServerExceptionType.SERVICE_UNAVAILABLE,
-    message: 'Dịch vụ tạm thời không khả dụng, vui lòng thử lại sau',
+    messageKey: 'error.serviceUnavailable',
   },
   REQUEST_PAYLOAD_VALIDATION_ERROR: {
     statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
     errorCode: ServerExceptionType.REQUEST_PAYLOAD_VALIDATION_ERROR,
-    message: 'Dữ liệu gửi lên chưa hợp lệ, vui lòng kiểm tra lại',
+    messageKey: 'error.requestPayloadValidationError',
   },
   CSRF_VALIDATION_FAILED: {
     statusCode: HttpStatus.FORBIDDEN,
     errorCode: ServerExceptionType.CSRF_VALIDATION_FAILED,
-    message:
-      'Yêu cầu bị từ chối vì lý do bảo mật, vui lòng tải lại trang và thử lại',
+    messageKey: 'error.csrfValidationFailed',
   },
   // Authentication & User
   INVALID_CREDENTIALS: {
     statusCode: HttpStatus.UNAUTHORIZED,
     errorCode: ServerExceptionType.INVALID_CREDENTIALS,
-    message: 'Email hoặc mật khẩu không chính xác',
+    messageKey: 'error.invalidCredentials',
   },
   INVALID_CURRENT_PASSWORD: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.INVALID_CURRENT_PASSWORD,
-    message: 'Mật khẩu hiện tại không chính xác',
+    messageKey: 'error.invalidCurrentPassword',
   },
   PASSWORD_UNCHANGED: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.PASSWORD_UNCHANGED,
-    message: 'Mật khẩu mới phải khác mật khẩu hiện tại',
+    messageKey: 'error.passwordUnchanged',
   },
   INVALID_REFRESH_TOKEN: {
     statusCode: HttpStatus.UNAUTHORIZED,
     errorCode: ServerExceptionType.INVALID_REFRESH_TOKEN,
-    message: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
+    messageKey: 'error.invalidRefreshToken',
   },
   USER_NOT_FOUND: {
     statusCode: HttpStatus.NOT_FOUND,
     errorCode: ServerExceptionType.USER_NOT_FOUND,
-    message: 'Không tìm thấy thông tin tài khoản',
+    messageKey: 'error.userNotFound',
   },
   USER_ALREADY_EXISTS: {
     statusCode: HttpStatus.CONFLICT,
     errorCode: ServerExceptionType.USER_ALREADY_EXISTS,
-    message: 'Email này đã được sử dụng',
+    messageKey: 'error.userAlreadyExists',
   },
   USER_DEACTIVATED: {
     statusCode: HttpStatus.FORBIDDEN,
     errorCode: ServerExceptionType.USER_DEACTIVATED,
-    message: 'Tài khoản của bạn đã bị vô hiệu hóa',
+    messageKey: 'error.userDeactivated',
   },
   CANNOT_DELETE_SELF: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.CANNOT_DELETE_SELF,
-    message: 'Bạn không thể tự xóa tài khoản của chính mình',
+    messageKey: 'error.cannotDeleteSelf',
   },
   // Roles & Permissions
   ROLE_NOT_FOUND: {
     statusCode: HttpStatus.NOT_FOUND,
     errorCode: ServerExceptionType.ROLE_NOT_FOUND,
-    message: 'Không tìm thấy vai trò',
+    messageKey: 'error.roleNotFound',
   },
   ROLE_ALREADY_EXISTS: {
     statusCode: HttpStatus.CONFLICT,
     errorCode: ServerExceptionType.ROLE_ALREADY_EXISTS,
-    message: 'Mã vai trò đã tồn tại',
+    messageKey: 'error.roleAlreadyExists',
   },
   SYSTEM_ROLE_PROTECTED: {
     statusCode: HttpStatus.BAD_REQUEST,
     errorCode: ServerExceptionType.SYSTEM_ROLE_PROTECTED,
-    message: 'Không thể chỉnh sửa hoặc xóa vai trò mặc định của hệ thống',
+    messageKey: 'error.systemRoleProtected',
   },
   PERMISSION_NOT_FOUND: {
     statusCode: HttpStatus.NOT_FOUND,
     errorCode: ServerExceptionType.PERMISSION_NOT_FOUND,
-    message: 'Không tìm thấy một hoặc nhiều quyền được chọn',
+    messageKey: 'error.permissionNotFound',
   },
 } as const satisfies Record<string, ErrorResponseDefinition>;

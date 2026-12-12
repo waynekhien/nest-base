@@ -8,9 +8,8 @@ export class ParseUuidParamPipe extends ParseUUIDPipe {
   constructor() {
     super({
       exceptionFactory: () =>
-        ServerException.fromErrorResponse({
-          ...ERROR_RESPONSE.BAD_REQUEST,
-          message: VALIDATION_MESSAGE.UUID_INVALID,
+        ServerException.fromErrorResponse(ERROR_RESPONSE.BAD_REQUEST, {
+          messageKey: VALIDATION_MESSAGE.UUID_INVALID,
         }),
     });
   }

@@ -17,6 +17,7 @@ import { API_ROUTE_PREFIX } from './common/constant/route-prefix.constant.js';
 import { AllExceptionFilter } from './common/filter/all-exception.filter.js';
 import { JwtAuthGuard } from './common/guard/jwt-auth.guard.js';
 import { RbacGuard } from './common/guard/rbac.guard.js';
+import { EN_TRANSLATIONS } from './common/i18n/en.translation.js';
 import { HttpLoggingInterceptor } from './common/interceptor/http-logging.interceptor.js';
 import { ResponseInterceptor } from './common/interceptor/response.interceptor.js';
 import { noStoreCacheMiddleware } from './common/middleware/no-store-cache.middleware.js';
@@ -39,7 +40,8 @@ import { UserModule } from './modules/user/user.module.js';
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService<EnvConfig, true>) => ({
-        errorMessage: ERROR_RESPONSE.TOO_MANY_REQUESTS.message,
+        errorMessage:
+          EN_TRANSLATIONS[ERROR_RESPONSE.TOO_MANY_REQUESTS.messageKey],
         throttlers: [
           {
             ttl: configService.get('THROTTLE_TTL_MS', { infer: true }),

@@ -13,6 +13,7 @@ import { ERROR_RESPONSE } from '../constant/error-response.constant.js';
 import { PRODUCTION_ENVIRONMENT } from '../constant/environment.constant.js';
 import { HttpErrorResponseDto } from '../dto/http-error-response.dto.js';
 import { ServerException } from '../exception/server.exception.js';
+import { EN_TRANSLATIONS } from '../i18n/en.translation.js';
 import type { RequestWithId } from '../interface/request-with-id.interface.js';
 import { convertErrorToObject } from '../util/convert-error-to-object.util.js';
 
@@ -78,7 +79,9 @@ export class AllExceptionFilter implements ExceptionFilter {
     ) {
       return {
         success: false,
-        ...ERROR_RESPONSE.RESOURCE_NOT_FOUND,
+        statusCode: ERROR_RESPONSE.RESOURCE_NOT_FOUND.statusCode,
+        errorCode: ERROR_RESPONSE.RESOURCE_NOT_FOUND.errorCode,
+        message: EN_TRANSLATIONS[ERROR_RESPONSE.RESOURCE_NOT_FOUND.messageKey],
       };
     }
 
@@ -98,7 +101,10 @@ export class AllExceptionFilter implements ExceptionFilter {
   private buildUnknownErrorBody(exception: unknown): HttpErrorBody {
     return {
       success: false,
-      ...ERROR_RESPONSE.INTERNAL_SERVER_ERROR,
+      statusCode: ERROR_RESPONSE.INTERNAL_SERVER_ERROR.statusCode,
+      errorCode: ERROR_RESPONSE.INTERNAL_SERVER_ERROR.errorCode,
+      message:
+        EN_TRANSLATIONS[ERROR_RESPONSE.INTERNAL_SERVER_ERROR.messageKey],
       details: convertErrorToObject(exception),
     };
   }
