@@ -13,7 +13,7 @@ Xem tài liệu kiến trúc tổng quan tại [overview.md](./overview.md).
 ## Tổng quan các Phase
 
 - [x] [Phase 1 — Hạ tầng i18n Cốt lõi (`AppLocale`, `Accept-Language` Parser, `AsyncLocalStorage`, `I18nModule` & `I18nMiddleware`)](./phase-1.md)
-- [ ] [Phase 2 — Từ điển Dịch chuẩn Strict TypeScript (`en` / `vi`) & Chuyển đổi Constants sang Translation Keys](./phase-2.md)
+- [x] [Phase 2 — Từ điển Dịch chuẩn Strict TypeScript (`en` / `vi`) & Chuyển đổi Constants sang Translation Keys](./phase-2.md)
 - [ ] [Phase 3 — Tích hợp i18n vào `ResponseInterceptor`, `AllExceptionFilter`, `ValidationPipe`, `Throttler`, Pipes & Services](./phase-3.md)
 - [ ] [Phase 4 — Tài liệu Swagger (`Accept-Language`), Kiểm chứng End-to-End & Hardening BE](./phase-4.md)
 
@@ -30,11 +30,11 @@ Xem tài liệu kiến trúc tổng quan tại [overview.md](./overview.md).
 - [x] Tạo `src/common/middleware/i18n.middleware.ts` gắn `request.locale`, set header `Content-Language` + `Vary: Accept-Language`, và mở rộng `RequestWithId`
 
 ### Phase 2 — Từ điển Dịch chuẩn Strict TypeScript & Translation Keys ([chi tiết](./phase-2.md))
-- [ ] Tạo `src/common/i18n/en.translation.ts` (nguồn chuẩn cho `TranslationKey`) và `src/common/i18n/vi.translation.ts` (`satisfies Record<TranslationKey, string>` bắt lỗi thiếu key lúc biên dịch)
-- [ ] Bao phủ đầy đủ toàn bộ thông điệp BE: `error.*` (21 mã lỗi), `response.*` (9 thông điệp thành công), `validation.*` (50 thông điệp validate gồm `nonWhitelistedProperty` & `phoneInvalid`), và `health.*` (2 thông điệp DB health)
-- [ ] Chuyển `ERROR_RESPONSE` (`error-response.constant.ts`), `RESPONSE_MESSAGE` (`response.constant.ts`) và `VALIDATION_MESSAGE` (`validation-message.constant.ts`) sang sử dụng `TranslationKey` có kiểm kiểu nghiêm ngặt
-- [ ] Gộp `PHONE_INVALID_MESSAGE` từ `user.constant.ts` vào `VALIDATION_MESSAGE.PHONE_INVALID` và cập nhật các DTO liên quan
-- [ ] Siết kiểu `@ResponseMessage(messageKey: TranslationKey)` và mở rộng `ServerException` lưu `messageKey` + `messageParams`
+- [x] Tạo `src/common/i18n/en.translation.ts` (nguồn chuẩn cho `TranslationKey`) và `src/common/i18n/vi.translation.ts` (`satisfies Record<TranslationKey, string>` bắt lỗi thiếu key lúc biên dịch)
+- [x] Bao phủ đầy đủ toàn bộ thông điệp BE: `error.*` (21 mã lỗi), `response.*` (9 thông điệp thành công), `validation.*` (47 thông điệp validate gồm `nonWhitelistedProperty` & `phoneInvalid`), và `health.*` (2 thông điệp DB health) — tổng 79 keys
+- [x] Chuyển `ERROR_RESPONSE` (`error-response.constant.ts`), `RESPONSE_MESSAGE` (`response.constant.ts`) và `VALIDATION_MESSAGE` (`validation-message.constant.ts`) sang sử dụng `TranslationKey` có kiểm kiểu nghiêm ngặt
+- [x] Gộp `PHONE_INVALID_MESSAGE` từ `user.constant.ts` vào `VALIDATION_MESSAGE.PHONE_INVALID` và cập nhật các DTO liên quan
+- [x] Siết kiểu `@ResponseMessage(messageKey: TranslationKey)` và mở rộng `ServerException` lưu `messageKey` + `messageParams`
 
 ### Phase 3 — Tích hợp vào Pipeline Request / Response / Exception / Validation ([chi tiết](./phase-3.md))
 - [ ] Đăng ký `I18nModule` và áp dụng `I18nMiddleware` cho `'{*path}'` trong `src/app.module.ts`
