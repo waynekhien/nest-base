@@ -10,6 +10,11 @@ import { AppModule } from './app.module.js';
 import { PRODUCTION_ENVIRONMENT } from './common/constant/environment.constant.js';
 import { ERROR_RESPONSE } from './common/constant/error-response.constant.js';
 import {
+  ACCEPT_LANGUAGE_HEADER_NAME,
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+} from './common/constant/i18n.constant.js';
+import {
   API_GLOBAL_PREFIX,
   SWAGGER_DOCS_PATH,
   SWAGGER_NO_CACHE_PATHS,
@@ -74,10 +79,27 @@ async function bootstrap() {
   if (isSwaggerEnabled) {
     app.use([...SWAGGER_NO_CACHE_PATHS], noStoreCacheMiddleware);
 
+    const swaggerDescription = [
+      'Tài liệu API cho dự án NestJS Base.',
+      '',
+      `**Đa ngôn ngữ (i18n):** Hỗ trợ Tiếng Anh (\`${DEFAULT_LOCALE}\`, mặc định) và Tiếng Việt (\`vi\`) qua header \`${ACCEPT_LANGUAGE_HEADER_NAME}\` chuẩn RFC 7231 (ví dụ \`${ACCEPT_LANGUAGE_HEADER_NAME}: vi\` hoặc \`vi-VN,vi;q=0.9,en;q=0.8\`). Mọi phản hồi đều trả kèm header \`Content-Language\` và \`Vary: ${ACCEPT_LANGUAGE_HEADER_NAME}\`.`,
+    ].join('\n');
+
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Nest Base API')
-      .setDescription('Tài liệu API cho dự án NestJS Base')
+      .setDescription(swaggerDescription)
       .setVersion('1.0')
+      .addGlobalParameters({
+        in: 'header',
+        name: ACCEPT_LANGUAGE_HEADER_NAME,
+        required: false,
+        description: `Ngôn ngữ phản hồi mong muốn theo chuẩn RFC 7231 (hỗ trợ ${SUPPORTED_LOCALES.join(', ')}, mặc định ${DEFAULT_LOCALE}).`,
+        schema: {
+          type: 'string',
+          enum: [...SUPPORTED_LOCALES],
+          default: DEFAULT_LOCALE,
+        },
+      })
       .addBearerAuth()
       .addCookieAuth(undefined, {
         type: 'apiKey',

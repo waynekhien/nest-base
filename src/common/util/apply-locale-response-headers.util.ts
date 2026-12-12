@@ -1,6 +1,6 @@
 import {
+  ACCEPT_LANGUAGE_HEADER_NAME,
   CONTENT_LANGUAGE_HEADER,
-  VARY_ACCEPT_LANGUAGE_VALUE,
   VARY_HEADER,
 } from '../constant/i18n.constant.js';
 import type { AppLocale } from '../enum/locale.enum.js';
@@ -14,7 +14,7 @@ export interface ResponseWithLocaleHeaders {
 
 function appendVaryAcceptLanguage(response: ResponseWithLocaleHeaders): void {
   if (typeof response.vary === 'function') {
-    response.vary(VARY_ACCEPT_LANGUAGE_VALUE);
+    response.vary(ACCEPT_LANGUAGE_HEADER_NAME);
     return;
   }
 
@@ -35,14 +35,14 @@ function appendVaryAcceptLanguage(response: ResponseWithLocaleHeaders): void {
 
   const alreadyIncluded = normalizedValues.some(
     (entry) =>
-      entry.toLowerCase() === VARY_ACCEPT_LANGUAGE_VALUE.toLowerCase(),
+      entry.toLowerCase() === ACCEPT_LANGUAGE_HEADER_NAME.toLowerCase(),
   );
 
   if (alreadyIncluded) {
     return;
   }
 
-  const mergedVary = [...normalizedValues, VARY_ACCEPT_LANGUAGE_VALUE].join(
+  const mergedVary = [...normalizedValues, ACCEPT_LANGUAGE_HEADER_NAME].join(
     ', ',
   );
   response.setHeader(VARY_HEADER, mergedVary);
