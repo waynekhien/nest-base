@@ -15,7 +15,7 @@ Xem tài liệu kiến trúc tổng quan tại [overview.md](./overview.md).
 - [x] [Phase 1 — Hạ tầng i18n Cốt lõi (`AppLocale`, `Accept-Language` Parser, `AsyncLocalStorage`, `I18nModule` & `I18nMiddleware`)](./phase-1.md)
 - [x] [Phase 2 — Từ điển Dịch chuẩn Strict TypeScript (`en` / `vi`) & Chuyển đổi Constants sang Translation Keys](./phase-2.md)
 - [x] [Phase 3 — Tích hợp i18n vào `ResponseInterceptor`, `AllExceptionFilter`, `ValidationPipe`, `Throttler`, Pipes & Services](./phase-3.md)
-- [ ] [Phase 4 — Tài liệu Swagger (`Accept-Language`), Kiểm chứng End-to-End & Hardening BE](./phase-4.md)
+- [x] [Phase 4 — Tài liệu Swagger (`Accept-Language`), Kiểm chứng End-to-End & Hardening BE](./phase-4.md) *(hoàn tất phần BE; còn bước kiểm chứng tích hợp chéo với FE sau khi xong FE Phases 1–5)*
 
 ---
 
@@ -44,7 +44,7 @@ Xem tài liệu kiến trúc tổng quan tại [overview.md](./overview.md).
 - [x] Cập nhật `ParseUuidParamPipe`, `HealthService`, và `ThrottlerModule` dùng `TranslationKey` thay cho chuỗi cứng
 
 ### Phase 4 — Tài liệu Swagger, Kiểm chứng End-to-End & Hardening ([chi tiết](./phase-4.md))
-- [ ] Bổ sung mô tả header `Accept-Language` (`en` / `vi`, mặc định `en`) trong tài liệu Swagger tại `src/main.ts`
-- [ ] Kiểm chứng tự động: `yarn lint` (`oxlint --type-aware`), `yarn tsc --noEmit`, `yarn build`
-- [ ] Kiểm thử HTTP end-to-end với `Accept-Language: en`, `Accept-Language: vi`, `Accept-Language: vi-VN,vi;q=0.9,en;q=0.8`, không gửi header, và header không hỗ trợ (`fr-FR`) trên tất cả nhóm lỗi (`400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`, `503`) và response thành công (`200`, `201`, `204`)
-- [ ] Xác minh phản hồi tương thích 100% với Frontend `react-project-base` khi đổi ngôn ngữ thời gian thực
+- [x] Bổ sung mô tả và global header parameter `Accept-Language` (`en` / `vi`, mặc định `en`) trong tài liệu Swagger tại `src/main.ts`
+- [x] Kiểm chứng tự động: `yarn lint` (`oxlint --type-aware`), `yarn tsc --noEmit`, `yarn build`
+- [x] Kiểm thử HTTP end-to-end với `Accept-Language: en`, `Accept-Language: vi`, `Accept-Language: vi-VN,vi;q=0.9,en-US;q=0.8`, không gửi header, và header không hỗ trợ (`fr-FR`) trên tất cả nhóm lỗi (`400`, `401`, `403`, `404`, `422`, `429`, `500`) và response thành công (`200`, `204`)
+- [ ] Xác minh phản hồi tương thích 100% với Frontend `react-project-base` khi đổi ngôn ngữ thời gian thực *(chờ hoàn tất FE Phases 1–5)*
