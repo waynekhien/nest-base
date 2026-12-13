@@ -381,3 +381,5 @@ Tất cả API trả về thông tin người dùng đều thống nhất theo c
 - **Entity, Enum & Constants:** `src/common/entity/user.entity.ts`, `src/common/entity/refresh-token.entity.ts`, `src/common/enum/user-gender.enum.ts`, `src/common/constant/auth.constant.ts`, `src/common/constant/user.constant.ts`, `src/common/constant/security.constant.ts`, `src/common/constant/error-response.constant.ts`
 - **Guards, Strategies & Cookie Utils:** `src/common/guard/jwt-auth.guard.ts`, `src/common/guard/jwt-refresh.guard.ts`, `src/common/guard/cookie-csrf.guard.ts`, `src/common/strategy/jwt-access.strategy.ts`, `src/common/strategy/jwt-refresh.strategy.ts`, `src/common/util/auth-cookie.util.ts`
 - **Tiến độ xây dựng theo Phase:** [docs/auth/README.md](./README.md)
+- **Tài liệu Google OAuth 2.0 / OIDC:** [docs/auth/google/overview.md](./google/overview.md) · [docs/auth/google/README.md](./google/README.md)
+- **Tài liệu GitHub OAuth 2.0:** [docs/auth/github/overview.md](./github/overview.md) · [docs/auth/github/README.md](./github/README.md)
