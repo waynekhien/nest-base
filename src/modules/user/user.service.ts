@@ -360,8 +360,12 @@ export class UserService {
     user: User,
     updateUserDto: UpdateUserDto,
   ): Promise<void> {
-    if (updateUserDto.email !== undefined) {
+    if (
+      updateUserDto.email !== undefined &&
+      updateUserDto.email !== user.email
+    ) {
       user.email = updateUserDto.email;
+      user.emailVerifiedAt = null;
     }
 
     if (updateUserDto.name !== undefined) {
