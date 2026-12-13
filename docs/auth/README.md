@@ -18,6 +18,10 @@ File tổng dùng để theo dõi tiến độ chung của các phase. Quy ướ
 - [x] [Phase 8 — Vô hiệu hóa tức thì Access Token (`tokenVersion`) & Chuẩn hóa Reuse Detection (`replacedByTokenId`)](./phase-8.md)
 - [x] [Phase 9 — Nâng cấp `HttpOnly Cookie` cho Refresh Token, Chống CSRF & Auth Hardening](./phase-9.md)
 
+### Tài liệu mở rộng OAuth 2.0
+- [x] [Google OAuth 2.0 / OIDC (kèm nền tảng OAuth chung & Thiết lập mật khẩu)](./google/README.md) ([Tổng quan](./google/overview.md)) *(hoàn tất BE; chờ E2E trình duyệt với FE)*
+- [x] [GitHub OAuth 2.0 (Đăng nhập, Liên kết & Xử lý Private Email)](./github/README.md) ([Tổng quan](./github/overview.md)) *(hoàn tất BE; chờ E2E trình duyệt với FE)*
+
 ---
 
 ## Chi tiết nhanh theo từng Phase

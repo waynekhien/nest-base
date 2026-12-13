@@ -26,6 +26,7 @@ import { type EnvConfig, validateEnv } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { OAuthController } from './modules/auth/oauth.controller.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { RoleModule } from './modules/role/role.module.js';
 import { UserModule } from './modules/user/user.module.js';
@@ -77,6 +78,8 @@ import { UserModule } from './modules/user/user.module.js';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer.apply(RequestIdMiddleware, I18nMiddleware).forRoutes('{*path}');
-    consumer.apply(noStoreCacheMiddleware).forRoutes(AuthController);
+    consumer
+      .apply(noStoreCacheMiddleware)
+      .forRoutes(AuthController, OAuthController);
   }
 }

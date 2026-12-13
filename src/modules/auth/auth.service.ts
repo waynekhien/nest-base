@@ -34,6 +34,7 @@ import { UserService } from '../user/user.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { SetPasswordDto } from './dto/set-password.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -93,7 +94,7 @@ export class AuthService {
   async login(loginDto: LoginDto): Promise<LoginSessionResult> {
     const user = await this.userService.findByEmailForAuth(loginDto.email);
 
-    if (!user) {
+    if (!user || user.password === null) {
       await verifyPassword(loginDto.password, DUMMY_BCRYPT_HASH);
       throw ServerException.fromErrorResponse(
         ERROR_RESPONSE.INVALID_CREDENTIALS,
@@ -116,10 +117,14 @@ export class AuthService {
       throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_DEACTIVATED);
     }
 
-    const tokens = await this.issueTokenPair(
-      this.refreshTokenRepository.manager,
-      user,
-    );
+    return this.issueSessionForUser(this.refreshTokenRepository.manager, user);
+  }
+
+  async issueSessionForUser(
+    manager: EntityManager,
+    user: User,
+  ): Promise<LoginSessionResult> {
+    const tokens = await this.issueTokenPair(manager, user);
 
     return {
       accessToken: tokens.accessToken,
@@ -189,6 +194,10 @@ export class AuthService {
       throw ServerException.fromErrorResponse(ERROR_RESPONSE.UNAUTHORIZED);
     }
 
+    if (user.password === null) {
+      throw ServerException.fromErrorResponse(ERROR_RESPONSE.PASSWORD_NOT_SET);
+    }
+
     const isCurrentPasswordValid = await verifyPassword(
       changePasswordDto.currentPassword,
       user.password,
@@ -209,6 +218,16 @@ export class AuthService {
     await this.userService.updatePasswordAndRevokeTokens(
       userId,
       changePasswordDto.newPassword,
+    );
+  }
+
+  async setPassword(
+    userId: string,
+    setPasswordDto: SetPasswordDto,
+  ): Promise<UserResponseDto> {
+    return this.userService.setInitialPassword(
+      userId,
+      setPasswordDto.newPassword,
     );
   }
 

@@ -20,8 +20,35 @@ export const VI_TRANSLATIONS = {
   'error.invalidCredentials': 'Email hoặc mật khẩu không chính xác',
   'error.invalidCurrentPassword': 'Mật khẩu hiện tại không chính xác',
   'error.passwordUnchanged': 'Mật khẩu mới phải khác mật khẩu hiện tại',
+  'error.passwordNotSet':
+    'Tài khoản của bạn chưa có mật khẩu. Vui lòng thiết lập mật khẩu trước',
+  'error.passwordAlreadySet':
+    'Tài khoản đã có mật khẩu. Vui lòng sử dụng chức năng đổi mật khẩu',
   'error.invalidRefreshToken':
     'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
+  'error.oauthUnsupportedProvider':
+    'Nhà cung cấp đăng nhập không được hỗ trợ',
+  'error.oauthAccessDenied': 'Bạn đã hủy đăng nhập hoặc từ chối cấp quyền',
+  'error.oauthInvalidState':
+    'Phiên xác thực đã hết hạn hoặc không hợp lệ. Vui lòng thử lại',
+  'error.oauthEmailNotVerified':
+    'Email tài khoản chưa được nhà cung cấp xác minh',
+  'error.oauthCannotUnlinkLastMethod':
+    'Không thể hủy liên kết phương thức đăng nhập duy nhất. Vui lòng thiết lập mật khẩu hoặc liên kết tài khoản khác trước',
+  'error.invalidOAuthExchangeCode':
+    'Mã xác thực đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng thử lại',
+  'error.oauthAccountNotLinked':
+    'Tài khoản của bạn chưa liên kết với nhà cung cấp này',
+  'error.oauthEmailAlreadyRegistered':
+    'Email này đã được đăng ký bằng mật khẩu. Vui lòng đăng nhập bằng mật khẩu rồi liên kết tài khoản này trong phần Cài đặt tài khoản',
+  'error.oauthAccountAlreadyLinked':
+    'Tài khoản này đã được liên kết với một người dùng khác',
+  'error.oauthProviderAlreadyLinked':
+    'Tài khoản của bạn đã liên kết nhà cung cấp này trước đó',
+  'error.oauthProviderError':
+    'Không thể hoàn tất xác thực với nhà cung cấp bên ngoài. Vui lòng thử lại',
+  'error.oauthProviderNotConfigured':
+    'Phương thức đăng nhập này chưa được cấu hình trên máy chủ',
   'error.userNotFound': 'Không tìm thấy thông tin tài khoản',
   'error.userAlreadyExists': 'Email này đã được sử dụng',
   'error.userDeactivated': 'Tài khoản của bạn đã bị vô hiệu hóa',
@@ -40,6 +67,8 @@ export const VI_TRANSLATIONS = {
   'response.authLoginSuccess': 'Đăng nhập thành công',
   'response.authRefreshSuccess': 'Làm mới phiên đăng nhập thành công',
   'response.authUpdateProfileSuccess': 'Cập nhật thông tin cá nhân thành công',
+  'response.authSetPasswordSuccess': 'Thiết lập mật khẩu thành công',
+  'response.oauthLinkInitSuccess': 'Khởi tạo liên kết tài khoản thành công',
   'response.userCreateSuccess': 'Tạo người dùng thành công',
   'response.userUpdateSuccess': 'Cập nhật người dùng thành công',
   'response.roleCreateSuccess': 'Tạo vai trò thành công',
@@ -59,6 +88,10 @@ export const VI_TRANSLATIONS = {
     'Mật khẩu phải từ {min} ký tự đến {maxBytes} bytes UTF-8, gồm chữ hoa, chữ thường, chữ số và không có khoảng trắng đầu/cuối',
   'validation.currentPasswordRequired': 'Vui lòng nhập mật khẩu hiện tại',
   'validation.newPasswordString': 'Mật khẩu mới phải là chuỗi ký tự',
+  'validation.oauthCodeString': 'Mã xác thực đăng nhập phải là chuỗi ký tự',
+  'validation.oauthCodeRequired': 'Vui lòng cung cấp mã xác thực đăng nhập',
+  'validation.oauthCodeMaxLength':
+    'Mã xác thực đăng nhập tối đa {max} ký tự',
   'validation.descriptionString': 'Mô tả phải là chuỗi ký tự',
   'validation.descriptionMaxLength': 'Mô tả tối đa {max} ký tự',
   'validation.genderInvalid':

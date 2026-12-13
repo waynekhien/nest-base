@@ -32,6 +32,11 @@ export interface RegisterUserInput {
   dateOfBirth?: string | null;
 }
 
+export interface CreateOAuthUserInput {
+  email: string;
+  name: string;
+}
+
 export interface UpdateOwnProfileInput {
   name?: string;
   description?: string | null;
@@ -91,6 +96,28 @@ export class UserService {
       isActive: true,
       tokenVersion: INITIAL_TOKEN_VERSION,
       password: await hashPassword(input.password),
+      roles: [defaultRole],
+    });
+
+    return this.saveUser(manager, user);
+  }
+
+  async createOAuthUser(
+    manager: EntityManager,
+    input: CreateOAuthUserInput,
+  ): Promise<User> {
+    const defaultRole = await this.roleService.getDefaultUserRole();
+    const user = manager.create(User, {
+      email: input.email,
+      name: input.name,
+      description: null,
+      gender: null,
+      phone: null,
+      dateOfBirth: null,
+      isActive: true,
+      tokenVersion: INITIAL_TOKEN_VERSION,
+      password: null,
+      emailVerifiedAt: new Date(),
       roles: [defaultRole],
     });
 
@@ -256,6 +283,42 @@ export class UserService {
     });
   }
 
+  async setInitialPassword(
+    id: string,
+    newPassword: string,
+  ): Promise<UserResponseDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOne(User, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user) {
+        throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_NOT_FOUND);
+      }
+
+      if (user.hasPassword) {
+        throw ServerException.fromErrorResponse(
+          ERROR_RESPONSE.PASSWORD_ALREADY_SET,
+        );
+      }
+
+      const hashedPassword = await hashPassword(newPassword);
+      await manager.update(User, { id }, { password: hashedPassword });
+
+      const updatedUser = await manager.findOne(User, {
+        where: { id },
+        relations: { roles: { permissions: true } },
+      });
+
+      if (!updatedUser) {
+        throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_NOT_FOUND);
+      }
+
+      return mapUserToResponseDto(updatedUser);
+    });
+  }
+
   async remove(id: string, currentUserId: string): Promise<void> {
     if (id === currentUserId) {
       throw ServerException.fromErrorResponse(
@@ -297,8 +360,12 @@ export class UserService {
     user: User,
     updateUserDto: UpdateUserDto,
   ): Promise<void> {
-    if (updateUserDto.email !== undefined) {
+    if (
+      updateUserDto.email !== undefined &&
+      updateUserDto.email !== user.email
+    ) {
       user.email = updateUserDto.email;
+      user.emailVerifiedAt = null;
     }
 
     if (updateUserDto.name !== undefined) {

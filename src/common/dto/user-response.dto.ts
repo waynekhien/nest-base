@@ -52,6 +52,12 @@ export class UserResponseDto {
   isActive: boolean;
 
   @ApiProperty({
+    example: true,
+    description: 'Người dùng đã thiết lập mật khẩu đăng nhập cục bộ hay chưa',
+  })
+  hasPassword: boolean;
+
+  @ApiProperty({
     example: ['user'],
     type: [String],
     description: 'Danh sách mã vai trò của người dùng',
