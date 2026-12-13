@@ -21,7 +21,7 @@ Liên kết liên quan:
 - [x] [Phase 1 — Biến môi trường GitHub (`GITHUB_*`) & Kiểm tra hạ tầng OAuth dùng chung](./phase-1.md)
 - [x] [Phase 2 — Xây dựng `GitHubOAuthClient` (Node `fetch` + Zod v4 + `/user/emails`) & Đăng ký Provider](./phase-2.md)
 - [x] [Phase 3 — Tích hợp Luồng Đăng nhập, Liên kết, Hủy liên kết & Tương tác đa Provider (Google + GitHub)](./phase-3.md)
-- [ ] [Phase 4 — Cấu hình GitHub OAuth App, Swagger, Hardening & Kiểm chứng E2E](./phase-4.md)
+- [x] [Phase 4 — Cấu hình GitHub OAuth App, Swagger, Hardening & Kiểm chứng E2E](./phase-4.md) *(hoàn tất phần BE; còn kiểm thử trình duyệt cùng FE + GitHub OAuth App thật)*
 
 ---
 
@@ -44,6 +44,6 @@ Liên kết liên quan:
 - [x] Kiểm chứng cơ chế khóa `pessimistic_write` khi tài khoản vừa có Google vừa có GitHub (`hasPassword === false` vẫn được phép hủy 1 trong 2, chỉ chặn khi gỡ provider cuối cùng)
 
 ### Phase 4 — Cấu hình GitHub OAuth App, Swagger, Hardening & Kiểm chứng E2E ([chi tiết](./phase-4.md))
-- [ ] Cập nhật hướng dẫn tạo GitHub OAuth App (local qua Vite proxy & production — tách 2 app vì GitHub giới hạn 1 callback URL/app) và `nest-base/README.md`
-- [ ] Xác minh Swagger `/api/docs` hiển thị đầy đủ enum `github` và các response mẫu
-- [ ] Rà soát chất lượng mã nguồn (`yarn lint`, `yarn build`) và kiểm thử End-to-End GitHub cùng Frontend `react-project-base` (gồm kịch bản ẩn email public trên GitHub & đa provider Google + GitHub)
+- [x] Cập nhật hướng dẫn tạo GitHub OAuth App (local qua Vite proxy & production — tách 2 app vì GitHub giới hạn 1 callback URL/app) và `nest-base/README.md`
+- [x] Xác minh Swagger `/api/docs` hiển thị đầy đủ enum `github` và các response mẫu
+- [x] Rà soát chất lượng mã nguồn (`yarn lint`, `yarn build`) và kiểm thử HTTP tự động BE; *(còn bước kiểm thử trình duyệt cùng GitHub OAuth App thật & FE sau khi xong FE)*
