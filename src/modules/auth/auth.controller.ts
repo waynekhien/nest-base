@@ -34,6 +34,7 @@ import {
   AUTH_LOGOUT_THROTTLE,
   AUTH_REFRESH_THROTTLE,
   AUTH_REGISTER_THROTTLE,
+  AUTH_SET_PASSWORD_THROTTLE,
   CSRF_HEADER_SWAGGER_NAME,
   CSRF_HEADER_VALUE,
 } from '../../common/constant/security.constant.js';
@@ -61,6 +62,7 @@ import { LoginResponseDto } from './dto/login-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenResponseDto } from './dto/refresh-token-response.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { SetPasswordDto } from './dto/set-password.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 function isCookieClearableAuthError(error: unknown): boolean {
@@ -292,6 +294,39 @@ export class AuthController {
   ): Promise<void> {
     await this.authService.changePassword(user.id, changePasswordDto);
     clearRefreshTokenCookie(response, this.authCookieConfig);
+  }
+
+  @Throttle({ default: AUTH_SET_PASSWORD_THROTTLE })
+  @Post('set-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ResponseMessage(RESPONSE_MESSAGE.AUTH_SET_PASSWORD_SUCCESS)
+  @ApiOperation({
+    summary:
+      'Thiết lập mật khẩu lần đầu cho tài khoản tạo qua OAuth (hasPassword = false)',
+  })
+  @ApiSuccessResponse(UserResponseDto)
+  @ApiBadRequestResponse({
+    description: 'Tài khoản đã có mật khẩu trước đó',
+    type: HttpErrorResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Chưa xác thực hoặc access token không hợp lệ',
+    type: HttpErrorResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Tài khoản đã bị vô hiệu hóa',
+    type: HttpErrorResponseDto,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu thiết lập mật khẩu trong thời gian ngắn',
+    type: HttpErrorResponseDto,
+  })
+  async setPassword(
+    @CurrentUser() user: UserResponseDto,
+    @Body() setPasswordDto: SetPasswordDto,
+  ): Promise<UserResponseDto> {
+    return this.authService.setPassword(user.id, setPasswordDto);
   }
 
   @Get('me')

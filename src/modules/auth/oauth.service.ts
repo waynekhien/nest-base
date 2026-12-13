@@ -30,10 +30,15 @@ import {
   generateRandomBase64UrlToken,
   isSafeEqualString,
 } from '../../common/util/oauth-pkce.util.js';
-import { buildOAuthLoginRedirectUrl } from '../../common/util/oauth-redirect-url.util.js';
+import {
+  buildOAuthLinkSuccessRedirectUrl,
+  buildOAuthLoginRedirectUrl,
+} from '../../common/util/oauth-redirect-url.util.js';
 import type { EnvConfig } from '../../config/env.validation.js';
 import { UserService } from '../user/user.service.js';
 import { AuthService, type LoginSessionResult } from './auth.service.js';
+import type { ConnectedOAuthAccountResponseDto } from './dto/connected-oauth-account-response.dto.js';
+import type { OAuthProvidersResponseDto } from './dto/oauth-providers-response.dto.js';
 import { OAuthProviderService } from './oauth-provider.service.js';
 
 export interface OAuthAuthorizationInitResult {
@@ -60,16 +65,93 @@ export class OAuthService {
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService<EnvConfig, true>,
+    @InjectRepository(OAuthAccount)
+    private readonly oauthAccountRepository: Repository<OAuthAccount>,
     @InjectRepository(OAuthExchangeCode)
     private readonly oauthExchangeCodeRepository: Repository<OAuthExchangeCode>,
     @InjectDataSource()
     private readonly dataSource: DataSource,
   ) {}
 
+  getEnabledProviders(): OAuthProvidersResponseDto {
+    return {
+      providers: this.oauthProviderService.getEnabledProviders(),
+    };
+  }
+
+  async getConnectedAccounts(
+    userId: string,
+  ): Promise<ConnectedOAuthAccountResponseDto[]> {
+    const accounts = await this.oauthAccountRepository.find({
+      where: { userId },
+      order: { provider: 'ASC' },
+    });
+
+    return accounts.map((account) => ({
+      provider: account.provider,
+      email: account.providerEmail,
+      connectedAt: account.createdAt,
+    }));
+  }
+
   async createLoginAuthorization(
     provider: OAuthProvider,
   ): Promise<OAuthAuthorizationInitResult> {
     return this.createAuthorization(provider, OAuthIntent.LOGIN);
+  }
+
+  async initAccountLink(
+    userId: string,
+    provider: OAuthProvider,
+  ): Promise<OAuthAuthorizationInitResult> {
+    this.oauthProviderService.getConfiguredClient(provider);
+
+    const isAlreadyLinked = await this.oauthAccountRepository.exists({
+      where: { userId, provider },
+    });
+
+    if (isAlreadyLinked) {
+      throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.OAUTH_PROVIDER_ALREADY_LINKED,
+      );
+    }
+
+    return this.createAuthorization(provider, OAuthIntent.LINK, userId);
+  }
+
+  async unlinkAccount(userId: string, provider: OAuthProvider): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOne(User, {
+        where: { id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user) {
+        throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_NOT_FOUND);
+      }
+
+      const linkedAccounts = await manager.find(OAuthAccount, {
+        where: { userId },
+      });
+      const targetAccount = linkedAccounts.find(
+        (account) => account.provider === provider,
+      );
+
+      if (!targetAccount) {
+        throw ServerException.fromErrorResponse(
+          ERROR_RESPONSE.OAUTH_ACCOUNT_NOT_LINKED,
+        );
+      }
+
+      // Chống tự khóa tài khoản: yêu cầu còn mật khẩu hoặc ít nhất 1 provider khác
+      if (!user.hasPassword && linkedAccounts.length <= 1) {
+        throw ServerException.fromErrorResponse(
+          ERROR_RESPONSE.OAUTH_CANNOT_UNLINK_LAST_METHOD,
+        );
+      }
+
+      await manager.delete(OAuthAccount, { id: targetAccount.id });
+    });
   }
 
   async handleCallback(input: OAuthCallbackInput): Promise<string> {
@@ -113,7 +195,18 @@ export class OAuthService {
       );
     }
 
-    throw ServerException.fromErrorResponse(ERROR_RESPONSE.OAUTH_INVALID_STATE);
+    if (statePayload.userId === undefined) {
+      throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.OAUTH_INVALID_STATE,
+      );
+    }
+
+    await this.linkAccountForUser(statePayload.userId, profile);
+
+    return buildOAuthLinkSuccessRedirectUrl(
+      frontendCallbackUrl,
+      profile.provider,
+    );
   }
 
   async exchangeCodeForSession(code: string): Promise<LoginSessionResult> {
@@ -274,6 +367,85 @@ export class OAuthService {
       await manager.save(OAuthExchangeCode, exchangeCodeRecord);
 
       return rawExchangeCode;
+    });
+  }
+
+  private async linkAccountForUser(
+    userId: string,
+    profile: OAuthUserProfile,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOne(User, {
+        where: { id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user) {
+        throw ServerException.fromErrorResponse(
+          ERROR_RESPONSE.OAUTH_INVALID_STATE,
+        );
+      }
+
+      if (!user.isActive) {
+        throw ServerException.fromErrorResponse(
+          ERROR_RESPONSE.USER_DEACTIVATED,
+        );
+      }
+
+      const existingByProviderAccount = await manager.findOne(OAuthAccount, {
+        where: {
+          provider: profile.provider,
+          providerAccountId: profile.providerAccountId,
+        },
+      });
+
+      if (existingByProviderAccount) {
+        if (existingByProviderAccount.userId !== user.id) {
+          throw ServerException.fromErrorResponse(
+            ERROR_RESPONSE.OAUTH_ACCOUNT_ALREADY_LINKED,
+          );
+        }
+
+        if (
+          profile.email !== null &&
+          existingByProviderAccount.providerEmail !== profile.email
+        ) {
+          existingByProviderAccount.providerEmail = profile.email;
+          await manager.save(OAuthAccount, existingByProviderAccount);
+        }
+
+        return;
+      }
+
+      const existingForProvider = await manager.findOne(OAuthAccount, {
+        where: { userId: user.id, provider: profile.provider },
+      });
+
+      if (existingForProvider) {
+        throw ServerException.fromErrorResponse(
+          ERROR_RESPONSE.OAUTH_PROVIDER_ALREADY_LINKED,
+        );
+      }
+
+      await this.saveOAuthAccount(manager, {
+        userId: user.id,
+        provider: profile.provider,
+        providerAccountId: profile.providerAccountId,
+        providerEmail: profile.email,
+      });
+
+      if (
+        profile.email !== null &&
+        profile.emailVerified &&
+        profile.email === user.email &&
+        user.emailVerifiedAt === null
+      ) {
+        await manager.update(
+          User,
+          { id: user.id },
+          { emailVerifiedAt: new Date() },
+        );
+      }
     });
   }
 

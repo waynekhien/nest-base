@@ -34,6 +34,7 @@ import { UserService } from '../user/user.service.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { SetPasswordDto } from './dto/set-password.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -194,9 +195,7 @@ export class AuthService {
     }
 
     if (user.password === null) {
-      throw ServerException.fromErrorResponse(
-        ERROR_RESPONSE.INVALID_CURRENT_PASSWORD,
-      );
+      throw ServerException.fromErrorResponse(ERROR_RESPONSE.PASSWORD_NOT_SET);
     }
 
     const isCurrentPasswordValid = await verifyPassword(
@@ -219,6 +218,16 @@ export class AuthService {
     await this.userService.updatePasswordAndRevokeTokens(
       userId,
       changePasswordDto.newPassword,
+    );
+  }
+
+  async setPassword(
+    userId: string,
+    setPasswordDto: SetPasswordDto,
+  ): Promise<UserResponseDto> {
+    return this.userService.setInitialPassword(
+      userId,
+      setPasswordDto.newPassword,
     );
   }
 

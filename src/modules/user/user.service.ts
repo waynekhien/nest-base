@@ -283,6 +283,42 @@ export class UserService {
     });
   }
 
+  async setInitialPassword(
+    id: string,
+    newPassword: string,
+  ): Promise<UserResponseDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOne(User, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user) {
+        throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_NOT_FOUND);
+      }
+
+      if (user.hasPassword) {
+        throw ServerException.fromErrorResponse(
+          ERROR_RESPONSE.PASSWORD_ALREADY_SET,
+        );
+      }
+
+      const hashedPassword = await hashPassword(newPassword);
+      await manager.update(User, { id }, { password: hashedPassword });
+
+      const updatedUser = await manager.findOne(User, {
+        where: { id },
+        relations: { roles: { permissions: true } },
+      });
+
+      if (!updatedUser) {
+        throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_NOT_FOUND);
+      }
+
+      return mapUserToResponseDto(updatedUser);
+    });
+  }
+
   async remove(id: string, currentUserId: string): Promise<void> {
     if (id === currentUserId) {
       throw ServerException.fromErrorResponse(

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -14,10 +15,16 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiHeader,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOperation,
   ApiParam,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -28,15 +35,21 @@ import { AUTH_ROUTE_PATH } from '../../common/constant/auth.constant.js';
 import { OAUTH_ROUTE_PATH } from '../../common/constant/oauth.constant.js';
 import { RESPONSE_MESSAGE } from '../../common/constant/response.constant.js';
 import {
+  AUTH_OAUTH_LINK_THROTTLE,
   AUTH_OAUTH_THROTTLE,
   CSRF_HEADER_SWAGGER_NAME,
   CSRF_HEADER_VALUE,
 } from '../../common/constant/security.constant.js';
-import { ApiSuccessResponse } from '../../common/decorator/api-success-response.decorator.js';
+import {
+  ApiSuccessArrayResponse,
+  ApiSuccessResponse,
+} from '../../common/decorator/api-success-response.decorator.js';
+import { CurrentUser } from '../../common/decorator/current-user.decorator.js';
 import { Public } from '../../common/decorator/public.decorator.js';
 import { RawResponse } from '../../common/decorator/raw-response.decorator.js';
 import { ResponseMessage } from '../../common/decorator/response-message.decorator.js';
 import { HttpErrorResponseDto } from '../../common/dto/http-error-response.dto.js';
+import { UserResponseDto } from '../../common/dto/user-response.dto.js';
 import { OAuthProvider } from '../../common/enum/oauth-provider.enum.js';
 import { OAuthCallbackExceptionFilter } from '../../common/filter/oauth-callback-exception.filter.js';
 import { CookieCsrfGuard } from '../../common/guard/cookie-csrf.guard.js';
@@ -55,8 +68,11 @@ import {
   setOAuthStateCookie,
 } from '../../common/util/oauth-state-cookie.util.js';
 import type { EnvConfig } from '../../config/env.validation.js';
+import { ConnectedOAuthAccountResponseDto } from './dto/connected-oauth-account-response.dto.js';
 import { ExchangeOAuthCodeDto } from './dto/exchange-oauth-code.dto.js';
 import { LoginResponseDto } from './dto/login-response.dto.js';
+import { OAuthLinkInitResponseDto } from './dto/oauth-link-init-response.dto.js';
+import { OAuthProvidersResponseDto } from './dto/oauth-providers-response.dto.js';
 import { OAuthService } from './oauth.service.js';
 
 @ApiTags('Auth')
@@ -71,6 +87,36 @@ export class OAuthController {
   ) {
     this.authCookieConfig = resolveAuthCookieConfig(configService);
     this.oauthStateCookieConfig = resolveOAuthStateCookieConfig(configService);
+  }
+
+  @Public()
+  @Get('providers')
+  @ApiOperation({
+    summary: 'Lấy danh sách nhà cung cấp OAuth đang được bật trên máy chủ',
+  })
+  @ApiSuccessResponse(OAuthProvidersResponseDto)
+  getEnabledProviders(): OAuthProvidersResponseDto {
+    return this.oauthService.getEnabledProviders();
+  }
+
+  @Get('accounts')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Lấy danh sách các tài khoản OAuth đang liên kết của người dùng',
+  })
+  @ApiSuccessArrayResponse(ConnectedOAuthAccountResponseDto)
+  @ApiUnauthorizedResponse({
+    description: 'Chưa xác thực hoặc access token không hợp lệ',
+    type: HttpErrorResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Tài khoản đã bị vô hiệu hóa',
+    type: HttpErrorResponseDto,
+  })
+  async getConnectedAccounts(
+    @CurrentUser() user: UserResponseDto,
+  ): Promise<ConnectedOAuthAccountResponseDto[]> {
+    return this.oauthService.getConnectedAccounts(user.id);
   }
 
   @Public()
@@ -183,5 +229,95 @@ export class OAuthController {
     });
 
     response.redirect(HttpStatus.FOUND, redirectUrl);
+  }
+
+  @Throttle({ default: AUTH_OAUTH_LINK_THROTTLE })
+  @Post(':provider/link')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ResponseMessage(RESPONSE_MESSAGE.OAUTH_LINK_INIT_SUCCESS)
+  @ApiOperation({
+    summary:
+      'Khởi tạo luồng liên kết tài khoản OAuth cho người dùng đang đăng nhập',
+  })
+  @ApiParam({ name: 'provider', enum: OAuthProvider })
+  @ApiSuccessResponse(OAuthLinkInitResponseDto)
+  @ApiBadRequestResponse({
+    description: 'Nhà cung cấp OAuth không được hỗ trợ',
+    type: HttpErrorResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Chưa xác thực hoặc access token không hợp lệ',
+    type: HttpErrorResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Tài khoản đã bị vô hiệu hóa',
+    type: HttpErrorResponseDto,
+  })
+  @ApiConflictResponse({
+    description: 'Tài khoản đã liên kết nhà cung cấp này trước đó',
+    type: HttpErrorResponseDto,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu trong thời gian ngắn',
+    type: HttpErrorResponseDto,
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'Nhà cung cấp OAuth chưa được cấu hình trên máy chủ',
+    type: HttpErrorResponseDto,
+  })
+  async initAccountLink(
+    @CurrentUser() user: UserResponseDto,
+    @Param('provider', ParseOAuthProviderPipe) provider: OAuthProvider,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<OAuthLinkInitResponseDto> {
+    const { authorizationUrl, signedStateToken } =
+      await this.oauthService.initAccountLink(user.id, provider);
+
+    setOAuthStateCookie(
+      response,
+      this.oauthStateCookieConfig,
+      signedStateToken,
+    );
+
+    return { authorizationUrl };
+  }
+
+  @Throttle({ default: AUTH_OAUTH_LINK_THROTTLE })
+  @Delete(':provider')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Hủy liên kết tài khoản OAuth (chặn gỡ phương thức đăng nhập duy nhất)',
+  })
+  @ApiParam({ name: 'provider', enum: OAuthProvider })
+  @ApiNoContentResponse({ description: 'Đã hủy liên kết tài khoản OAuth' })
+  @ApiBadRequestResponse({
+    description:
+      'Nhà cung cấp không hợp lệ hoặc không thể hủy phương thức đăng nhập duy nhất',
+    type: HttpErrorResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Chưa xác thực hoặc access token không hợp lệ',
+    type: HttpErrorResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Tài khoản đã bị vô hiệu hóa',
+    type: HttpErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'Tài khoản chưa liên kết với nhà cung cấp này',
+    type: HttpErrorResponseDto,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu trong thời gian ngắn',
+    type: HttpErrorResponseDto,
+  })
+  async unlinkAccount(
+    @CurrentUser() user: UserResponseDto,
+    @Param('provider', ParseOAuthProviderPipe) provider: OAuthProvider,
+  ): Promise<void> {
+    await this.oauthService.unlinkAccount(user.id, provider);
   }
 }

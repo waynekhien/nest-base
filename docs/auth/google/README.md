@@ -19,7 +19,7 @@ Liên kết liên quan:
 - [x] [Phase 1 — Cơ sở dữ liệu OAuth, Cập nhật `users`, Migration & Biến môi trường Google](./phase-1.md)
 - [x] [Phase 2 — Hạ tầng OAuth dùng chung (PKCE, State Cookie, i18n) & Google OIDC Client](./phase-2.md)
 - [x] [Phase 3 — Luồng Đăng nhập / Đăng ký Google, Callback Filter & One-Time Exchange](./phase-3.md)
-- [ ] [Phase 4 — Quản lý Liên kết Google (`link` / `unlink`) & Thiết lập mật khẩu OAuth-only](./phase-4.md)
+- [x] [Phase 4 — Quản lý Liên kết Google (`link` / `unlink`) & Thiết lập mật khẩu OAuth-only](./phase-4.md)
 - [ ] [Phase 5 — Cấu hình Google Cloud Console, Swagger, Hardening & Kiểm chứng E2E](./phase-5.md)
 
 ---
@@ -47,11 +47,11 @@ Liên kết liên quan:
 - [x] Triển khai `POST /api/v1/auth/oauth/exchange` (`@Public()`, `CookieCsrfGuard`, `pessimistic_write`) đổi mã lấy `{ accessToken, user }` + `HttpOnly Cookie` `refresh_token` và cron dọn `oauth_exchange_codes`
 
 ### Phase 4 — Quản lý Liên kết Google & Thiết lập mật khẩu OAuth-only ([chi tiết](./phase-4.md))
-- [ ] Triển khai `GET /api/v1/auth/oauth/providers` (public) trả danh sách provider đang bật trên server
-- [ ] Triển khai `GET /api/v1/auth/oauth/accounts` (Bearer JWT) trả danh sách tài khoản liên kết (`ConnectedOAuthAccountResponseDto[]`)
-- [ ] Triển khai `POST /api/v1/auth/oauth/:provider/link` (Bearer JWT) đặt `oauth_state` cookie (`intent: 'link'`, `userId`) và trả `{ authorizationUrl }`
-- [ ] Triển khai `DELETE /api/v1/auth/oauth/:provider` (Bearer JWT, khóa `pessimistic_write` trên `User`) chặn hủy phương thức đăng nhập duy nhất (`400 oauth_cannot_unlink_last_method`)
-- [ ] Triển khai `POST /api/v1/auth/set-password` (Bearer JWT, `5 req/phút`) cho tài khoản Google-only (`hasPassword === false`), đồng thời hardening `POST /auth/login` (dummy bcrypt khi `password === null`) và `PATCH /auth/change-password` (`400 password_not_set`)
+- [x] Triển khai `GET /api/v1/auth/oauth/providers` (public) trả danh sách provider đang bật trên server
+- [x] Triển khai `GET /api/v1/auth/oauth/accounts` (Bearer JWT) trả danh sách tài khoản liên kết (`ConnectedOAuthAccountResponseDto[]`)
+- [x] Triển khai `POST /api/v1/auth/oauth/:provider/link` (Bearer JWT) đặt `oauth_state` cookie (`intent: 'link'`, `userId`) và trả `{ authorizationUrl }`
+- [x] Triển khai `DELETE /api/v1/auth/oauth/:provider` (Bearer JWT, khóa `pessimistic_write` trên `User`) chặn hủy phương thức đăng nhập duy nhất (`400 oauth_cannot_unlink_last_method`)
+- [x] Triển khai `POST /api/v1/auth/set-password` (Bearer JWT, `5 req/phút`) cho tài khoản Google-only (`hasPassword === false`), đồng thời hardening `POST /auth/login` (dummy bcrypt khi `password === null`) và `PATCH /auth/change-password` (`400 password_not_set`)
 
 ### Phase 5 — Cấu hình Google Cloud Console, Swagger, Hardening & Kiểm chứng E2E ([chi tiết](./phase-5.md))
 - [ ] Hoàn thiện Swagger decorators cho toàn bộ API OAuth & `POST /auth/set-password`
