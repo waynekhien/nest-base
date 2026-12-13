@@ -9,3 +9,34 @@ export const OAUTH_PROVIDER_EMAIL_MAX_LENGTH = 255;
 export const OAUTH_STATE_SECRET_MIN_LENGTH = 32;
 export const OAUTH_STATE_TTL_SECONDS = 600;
 export const OAUTH_EXCHANGE_CODE_TTL_MS = 60_000;
+export const OAUTH_EXCHANGE_CODE_MAX_LENGTH = 128;
+
+export const OAUTH_PKCE_METHOD_S256 = 'S256';
+export const OAUTH_STATE_BYTES = 32;
+export const OAUTH_CODE_VERIFIER_BYTES = 32;
+export const OAUTH_EXCHANGE_CODE_BYTES = 32;
+export const OAUTH_HTTP_TIMEOUT_MS = 10_000;
+export const OAUTH_STATE_JWT_TOKEN_TYPE = 'oauth_state';
+
+export const OAUTH_CALLBACK_QUERY_PARAM = {
+  CODE: 'code',
+  INTENT: 'intent',
+  PROVIDER: 'provider',
+  STATUS: 'status',
+  ERROR_CODE: 'errorCode',
+} as const;
+
+export const OAUTH_CALLBACK_STATUS = {
+  LINKED: 'linked',
+  ERROR: 'error',
+} as const;
+
+export const GOOGLE_AUTHORIZE_URL =
+  'https://accounts.google.com/o/oauth2/v2/auth';
+export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+export const GOOGLE_USERINFO_URL =
+  'https://openidconnect.googleapis.com/v1/userinfo';
+export const GOOGLE_OAUTH_SCOPES = ['openid', 'email', 'profile'] as const;
+export const GOOGLE_RESPONSE_TYPE_CODE = 'code';
+export const GOOGLE_GRANT_TYPE_AUTHORIZATION_CODE = 'authorization_code';
+export const GOOGLE_PROMPT_SELECT_ACCOUNT = 'select_account';

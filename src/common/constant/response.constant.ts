@@ -8,6 +8,8 @@ export const RESPONSE_MESSAGE = {
   AUTH_LOGIN_SUCCESS: 'response.authLoginSuccess',
   AUTH_REFRESH_SUCCESS: 'response.authRefreshSuccess',
   AUTH_UPDATE_PROFILE_SUCCESS: 'response.authUpdateProfileSuccess',
+  AUTH_SET_PASSWORD_SUCCESS: 'response.authSetPasswordSuccess',
+  OAUTH_LINK_INIT_SUCCESS: 'response.oauthLinkInitSuccess',
   USER_CREATE_SUCCESS: 'response.userCreateSuccess',
   USER_UPDATE_SUCCESS: 'response.userUpdateSuccess',
   ROLE_CREATE_SUCCESS: 'response.roleCreateSuccess',

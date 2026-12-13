@@ -19,7 +19,33 @@ export const EN_TRANSLATIONS = {
   'error.invalidCurrentPassword': 'Current password is incorrect',
   'error.passwordUnchanged':
     'New password must be different from the current password',
+  'error.passwordNotSet':
+    'Your account does not have a password yet. Please set a password first',
+  'error.passwordAlreadySet':
+    'Password is already set for this account. Please use change password instead',
   'error.invalidRefreshToken': 'Your session has expired, please sign in again',
+  'error.oauthUnsupportedProvider': 'Unsupported OAuth provider',
+  'error.oauthAccessDenied': 'Sign-in was canceled or permission was denied',
+  'error.oauthInvalidState':
+    'OAuth session is invalid or has expired. Please try again',
+  'error.oauthEmailNotVerified':
+    'Your account email is not verified by the provider',
+  'error.oauthCannotUnlinkLastMethod':
+    'Cannot unlink your only sign-in method. Please set a password or link another account first',
+  'error.invalidOAuthExchangeCode':
+    'OAuth sign-in code is invalid or has expired. Please try again',
+  'error.oauthAccountNotLinked':
+    'This provider is not linked to your account',
+  'error.oauthEmailAlreadyRegistered':
+    'This email is already registered with a password. Sign in with your password, then link this account in Account Settings',
+  'error.oauthAccountAlreadyLinked':
+    'This external account is already linked to another user',
+  'error.oauthProviderAlreadyLinked':
+    'This provider is already linked to your account',
+  'error.oauthProviderError':
+    'Unable to complete authentication with the external provider. Please try again',
+  'error.oauthProviderNotConfigured':
+    'This sign-in provider is not configured on the server',
   'error.userNotFound': 'Account not found',
   'error.userAlreadyExists': 'This email address is already in use',
   'error.userDeactivated': 'Your account has been deactivated',
@@ -39,6 +65,8 @@ export const EN_TRANSLATIONS = {
   'response.authLoginSuccess': 'Signed in successfully',
   'response.authRefreshSuccess': 'Session refreshed successfully',
   'response.authUpdateProfileSuccess': 'Profile updated successfully',
+  'response.authSetPasswordSuccess': 'Password set successfully',
+  'response.oauthLinkInitSuccess': 'OAuth link request initialized',
   'response.userCreateSuccess': 'User created successfully',
   'response.userUpdateSuccess': 'User updated successfully',
   'response.roleCreateSuccess': 'Role created successfully',
@@ -58,6 +86,10 @@ export const EN_TRANSLATIONS = {
     'Password must be between {min} characters and {maxBytes} UTF-8 bytes, include uppercase, lowercase, and numbers, with no leading or trailing spaces',
   'validation.currentPasswordRequired': 'Please enter your current password',
   'validation.newPasswordString': 'New password must be a string',
+  'validation.oauthCodeString': 'OAuth exchange code must be a string',
+  'validation.oauthCodeRequired': 'OAuth exchange code is required',
+  'validation.oauthCodeMaxLength':
+    'OAuth exchange code must be at most {max} characters',
   'validation.descriptionString': 'Description must be a string',
   'validation.descriptionMaxLength':
     'Description must be at most {max} characters',

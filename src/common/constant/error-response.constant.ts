@@ -71,10 +71,81 @@ export const ERROR_RESPONSE = {
     errorCode: ServerExceptionType.PASSWORD_UNCHANGED,
     messageKey: 'error.passwordUnchanged',
   },
+  PASSWORD_NOT_SET: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.PASSWORD_NOT_SET,
+    messageKey: 'error.passwordNotSet',
+  },
+  PASSWORD_ALREADY_SET: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.PASSWORD_ALREADY_SET,
+    messageKey: 'error.passwordAlreadySet',
+  },
   INVALID_REFRESH_TOKEN: {
     statusCode: HttpStatus.UNAUTHORIZED,
     errorCode: ServerExceptionType.INVALID_REFRESH_TOKEN,
     messageKey: 'error.invalidRefreshToken',
+  },
+  // OAuth 2.0
+  OAUTH_UNSUPPORTED_PROVIDER: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.OAUTH_UNSUPPORTED_PROVIDER,
+    messageKey: 'error.oauthUnsupportedProvider',
+  },
+  OAUTH_ACCESS_DENIED: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.OAUTH_ACCESS_DENIED,
+    messageKey: 'error.oauthAccessDenied',
+  },
+  OAUTH_INVALID_STATE: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.OAUTH_INVALID_STATE,
+    messageKey: 'error.oauthInvalidState',
+  },
+  OAUTH_EMAIL_NOT_VERIFIED: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.OAUTH_EMAIL_NOT_VERIFIED,
+    messageKey: 'error.oauthEmailNotVerified',
+  },
+  OAUTH_CANNOT_UNLINK_LAST_METHOD: {
+    statusCode: HttpStatus.BAD_REQUEST,
+    errorCode: ServerExceptionType.OAUTH_CANNOT_UNLINK_LAST_METHOD,
+    messageKey: 'error.oauthCannotUnlinkLastMethod',
+  },
+  INVALID_OAUTH_EXCHANGE_CODE: {
+    statusCode: HttpStatus.UNAUTHORIZED,
+    errorCode: ServerExceptionType.INVALID_OAUTH_EXCHANGE_CODE,
+    messageKey: 'error.invalidOAuthExchangeCode',
+  },
+  OAUTH_ACCOUNT_NOT_LINKED: {
+    statusCode: HttpStatus.NOT_FOUND,
+    errorCode: ServerExceptionType.OAUTH_ACCOUNT_NOT_LINKED,
+    messageKey: 'error.oauthAccountNotLinked',
+  },
+  OAUTH_EMAIL_ALREADY_REGISTERED: {
+    statusCode: HttpStatus.CONFLICT,
+    errorCode: ServerExceptionType.OAUTH_EMAIL_ALREADY_REGISTERED,
+    messageKey: 'error.oauthEmailAlreadyRegistered',
+  },
+  OAUTH_ACCOUNT_ALREADY_LINKED: {
+    statusCode: HttpStatus.CONFLICT,
+    errorCode: ServerExceptionType.OAUTH_ACCOUNT_ALREADY_LINKED,
+    messageKey: 'error.oauthAccountAlreadyLinked',
+  },
+  OAUTH_PROVIDER_ALREADY_LINKED: {
+    statusCode: HttpStatus.CONFLICT,
+    errorCode: ServerExceptionType.OAUTH_PROVIDER_ALREADY_LINKED,
+    messageKey: 'error.oauthProviderAlreadyLinked',
+  },
+  OAUTH_PROVIDER_ERROR: {
+    statusCode: HttpStatus.BAD_GATEWAY,
+    errorCode: ServerExceptionType.OAUTH_PROVIDER_ERROR,
+    messageKey: 'error.oauthProviderError',
+  },
+  OAUTH_PROVIDER_NOT_CONFIGURED: {
+    statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+    errorCode: ServerExceptionType.OAUTH_PROVIDER_NOT_CONFIGURED,
+    messageKey: 'error.oauthProviderNotConfigured',
   },
   USER_NOT_FOUND: {
     statusCode: HttpStatus.NOT_FOUND,

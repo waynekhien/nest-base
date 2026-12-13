@@ -41,5 +41,23 @@ export const AUTH_CHANGE_PASSWORD_THROTTLE = {
   ttl: 60_000,
 } as const;
 
+export const AUTH_SET_PASSWORD_THROTTLE = {
+  limit: 5,
+  ttl: 60_000,
+} as const;
+
+export const AUTH_OAUTH_THROTTLE = {
+  limit: 20,
+  ttl: 60_000,
+} as const;
+
+export const AUTH_OAUTH_LINK_THROTTLE = {
+  limit: 10,
+  ttl: 60_000,
+} as const;
+
 // Chạy lúc 03:00 hằng ngày để dọn các bản ghi refresh_tokens đã hết hạn
 export const REFRESH_TOKEN_CLEANUP_CRON = '0 3 * * *';
+
+// Chạy mỗi giờ để dọn các bản ghi oauth_exchange_codes đã hết hạn hoặc đã sử dụng
+export const OAUTH_EXCHANGE_CODE_CLEANUP_CRON = '0 * * * *';

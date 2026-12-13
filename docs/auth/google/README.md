@@ -17,7 +17,7 @@ Liên kết liên quan:
 ## Tổng quan các Phase
 
 - [x] [Phase 1 — Cơ sở dữ liệu OAuth, Cập nhật `users`, Migration & Biến môi trường Google](./phase-1.md)
-- [ ] [Phase 2 — Hạ tầng OAuth dùng chung (PKCE, State Cookie, i18n) & Google OIDC Client](./phase-2.md)
+- [x] [Phase 2 — Hạ tầng OAuth dùng chung (PKCE, State Cookie, i18n) & Google OIDC Client](./phase-2.md)
 - [ ] [Phase 3 — Luồng Đăng nhập / Đăng ký Google, Callback Filter & One-Time Exchange](./phase-3.md)
 - [ ] [Phase 4 — Quản lý Liên kết Google (`link` / `unlink`) & Thiết lập mật khẩu OAuth-only](./phase-4.md)
 - [ ] [Phase 5 — Cấu hình Google Cloud Console, Swagger, Hardening & Kiểm chứng E2E](./phase-5.md)
@@ -34,10 +34,10 @@ Liên kết liên quan:
 - [x] Mở rộng `src/config/env.validation.ts` và `.env.example` cho `OAUTH_STATE_SECRET`, `OAUTH_FRONTEND_CALLBACK_URL`, `OAUTH_STATE_COOKIE_NAME` và nhóm all-or-nothing `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`
 
 ### Phase 2 — Hạ tầng OAuth dùng chung & Google OIDC Client ([chi tiết](./phase-2.md))
-- [ ] Khai báo hằng số OAuth & Google (`src/common/constant/oauth.constant.ts`), rate limits (`security.constant.ts`) và interfaces chuẩn (`src/common/interface/oauth-*.interface.ts`)
-- [ ] Xây dựng tiện ích PKCE `S256` & `oauth_state` signed `HttpOnly Cookie` (`oauth-pkce.util.ts`, `oauth-state-cookie.util.ts` tự hạ `SameSite=Strict` → `Lax`, `oauth-redirect-url.util.ts`)
-- [ ] Tạo `ParseOAuthProviderPipe` kiểm tra chặt `:provider` và `GoogleOAuthClient` (`src/modules/auth/google-oauth.client.ts`) dùng Node native `fetch` + `AbortSignal.timeout` + Zod v4 validation (`openid email profile`, `prompt=select_account`, kiểm tra `email_verified === true`)
-- [ ] Bổ sung bộ mã lỗi OAuth & password (`ServerExceptionType`, `ERROR_RESPONSE`), thông điệp thành công (`RESPONSE_MESSAGE`) và từ điển song ngữ `en` / `vi`
+- [x] Khai báo hằng số OAuth & Google (`src/common/constant/oauth.constant.ts`), rate limits (`security.constant.ts`) và interfaces chuẩn (`src/common/interface/oauth-*.interface.ts`)
+- [x] Xây dựng tiện ích PKCE `S256` & `oauth_state` signed `HttpOnly Cookie` (`oauth-pkce.util.ts`, `oauth-state-cookie.util.ts` tự hạ `SameSite=Strict` → `Lax`, `oauth-redirect-url.util.ts`)
+- [x] Tạo `ParseOAuthProviderPipe` kiểm tra chặt `:provider` và `GoogleOAuthClient` (`src/modules/auth/google-oauth.client.ts`) dùng Node native `fetch` + `AbortSignal.timeout` + Zod v4 validation (`openid email profile`, `prompt=select_account`, kiểm tra `email_verified === true`)
+- [x] Bổ sung bộ mã lỗi OAuth & password (`ServerExceptionType`, `ERROR_RESPONSE`), thông điệp thành công (`RESPONSE_MESSAGE`) và từ điển song ngữ `en` / `vi`
 
 ### Phase 3 — Luồng Đăng nhập / Đăng ký Google, Callback Filter & One-Time Exchange ([chi tiết](./phase-3.md))
 - [ ] Tạo `OAuthCallbackExceptionFilter` (`src/common/filter/oauth-callback-exception.filter.ts`) bắt mọi lỗi ở 2 route redirect, xóa `oauth_state` cookie, ghi log chuẩn và redirect về `OAUTH_FRONTEND_CALLBACK_URL` kèm `errorCode`

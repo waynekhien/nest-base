@@ -2,6 +2,7 @@ import type {
   TranslationKey,
   TranslationParams,
 } from '../i18n/i18n.type.js';
+import { OAUTH_EXCHANGE_CODE_MAX_LENGTH } from './oauth.constant.js';
 import {
   MAX_PAGE_SIZE,
   MIN_PAGE,
@@ -35,6 +36,9 @@ export const VALIDATION_MESSAGE = {
   PASSWORD_STRENGTH: 'validation.passwordStrength',
   CURRENT_PASSWORD_REQUIRED: 'validation.currentPasswordRequired',
   NEW_PASSWORD_STRING: 'validation.newPasswordString',
+  OAUTH_CODE_STRING: 'validation.oauthCodeString',
+  OAUTH_CODE_REQUIRED: 'validation.oauthCodeRequired',
+  OAUTH_CODE_MAX_LENGTH: 'validation.oauthCodeMaxLength',
   DESCRIPTION_STRING: 'validation.descriptionString',
   DESCRIPTION_MAX_LENGTH: 'validation.descriptionMaxLength',
   GENDER_INVALID: 'validation.genderInvalid',
@@ -78,6 +82,9 @@ export const VALIDATION_MESSAGE_PARAMS: Partial<
   [VALIDATION_MESSAGE.EMAIL_MAX_LENGTH]: { max: EMAIL_MAX_LENGTH },
   [VALIDATION_MESSAGE.NAME_MAX_LENGTH]: { max: NAME_MAX_LENGTH },
   [VALIDATION_MESSAGE.PASSWORD_MAX_LENGTH]: { max: PASSWORD_MAX_LENGTH },
+  [VALIDATION_MESSAGE.OAUTH_CODE_MAX_LENGTH]: {
+    max: OAUTH_EXCHANGE_CODE_MAX_LENGTH,
+  },
   [VALIDATION_MESSAGE.PASSWORD_STRENGTH]: {
     min: PASSWORD_MIN_LENGTH,
     maxBytes: PASSWORD_MAX_BYTES,
