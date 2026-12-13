@@ -55,6 +55,9 @@ interface OAuthEnvValidationInput {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   GOOGLE_CALLBACK_URL?: string;
+  GITHUB_CLIENT_ID?: string;
+  GITHUB_CLIENT_SECRET?: string;
+  GITHUB_CALLBACK_URL?: string;
 }
 
 const GOOGLE_OAUTH_ENV_FIELDS = [
@@ -62,6 +65,41 @@ const GOOGLE_OAUTH_ENV_FIELDS = [
   'GOOGLE_CLIENT_SECRET',
   'GOOGLE_CALLBACK_URL',
 ] as const;
+
+const GITHUB_OAUTH_ENV_FIELDS = [
+  'GITHUB_CLIENT_ID',
+  'GITHUB_CLIENT_SECRET',
+  'GITHUB_CALLBACK_URL',
+] as const;
+
+type OAuthProviderEnvField =
+  | (typeof GOOGLE_OAUTH_ENV_FIELDS)[number]
+  | (typeof GITHUB_OAUTH_ENV_FIELDS)[number];
+
+function validateOAuthProviderGroup(
+  data: OAuthEnvValidationInput,
+  fields: readonly OAuthProviderEnvField[],
+  providerLabel: string,
+  context: z.RefinementCtx,
+): boolean {
+  const configuredFields = fields.filter((field) => data[field] !== undefined);
+  const isPartiallyConfigured =
+    configuredFields.length > 0 && configuredFields.length < fields.length;
+
+  if (isPartiallyConfigured) {
+    for (const field of fields) {
+      if (data[field] === undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: `${field} is required when ${providerLabel} OAuth is configured`,
+        });
+      }
+    }
+  }
+
+  return configuredFields.length > 0;
+}
 
 function validateHttpUrlField(
   value: string | undefined,
@@ -98,6 +136,11 @@ function validateOAuthEnvConfig(
     'GOOGLE_CALLBACK_URL',
     context,
   );
+  validateHttpUrlField(
+    data.GITHUB_CALLBACK_URL,
+    'GITHUB_CALLBACK_URL',
+    context,
+  );
 
   if (data.OAUTH_STATE_SECRET !== undefined) {
     if (data.OAUTH_STATE_SECRET.length < OAUTH_STATE_SECRET_MIN_LENGTH) {
@@ -121,26 +164,20 @@ function validateOAuthEnvConfig(
     }
   }
 
-  const configuredGoogleFields = GOOGLE_OAUTH_ENV_FIELDS.filter(
-    (field) => data[field] !== undefined,
+  const hasGoogleProvider = validateOAuthProviderGroup(
+    data,
+    GOOGLE_OAUTH_ENV_FIELDS,
+    'Google',
+    context,
   );
-  const isGooglePartiallyConfigured =
-    configuredGoogleFields.length > 0 &&
-    configuredGoogleFields.length < GOOGLE_OAUTH_ENV_FIELDS.length;
+  const hasGithubProvider = validateOAuthProviderGroup(
+    data,
+    GITHUB_OAUTH_ENV_FIELDS,
+    'GitHub',
+    context,
+  );
 
-  if (isGooglePartiallyConfigured) {
-    for (const field of GOOGLE_OAUTH_ENV_FIELDS) {
-      if (data[field] === undefined) {
-        context.addIssue({
-          code: 'custom',
-          path: [field],
-          message: `${field} is required when Google OAuth is configured`,
-        });
-      }
-    }
-  }
-
-  const hasAnyOAuthProvider = configuredGoogleFields.length > 0;
+  const hasAnyOAuthProvider = hasGoogleProvider || hasGithubProvider;
 
   if (hasAnyOAuthProvider) {
     if (data.OAUTH_STATE_SECRET === undefined) {
@@ -270,6 +307,10 @@ export const envSchema = z
     GOOGLE_CLIENT_ID: optionalNonEmptyStringFromEnv,
     GOOGLE_CLIENT_SECRET: optionalNonEmptyStringFromEnv,
     GOOGLE_CALLBACK_URL: optionalNonEmptyStringFromEnv,
+
+    GITHUB_CLIENT_ID: optionalNonEmptyStringFromEnv,
+    GITHUB_CLIENT_SECRET: optionalNonEmptyStringFromEnv,
+    GITHUB_CALLBACK_URL: optionalNonEmptyStringFromEnv,
   })
   .superRefine((data, context) => {
     if (data.JWT_ACCESS_SECRET === data.JWT_REFRESH_SECRET) {

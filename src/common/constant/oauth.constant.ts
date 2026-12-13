@@ -40,3 +40,13 @@ export const GOOGLE_OAUTH_SCOPES = ['openid', 'email', 'profile'] as const;
 export const GOOGLE_RESPONSE_TYPE_CODE = 'code';
 export const GOOGLE_GRANT_TYPE_AUTHORIZATION_CODE = 'authorization_code';
 export const GOOGLE_PROMPT_SELECT_ACCOUNT = 'select_account';
+
+export const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
+export const GITHUB_TOKEN_URL = 'https://github.com/login/oauth/access_token';
+export const GITHUB_USER_URL = 'https://api.github.com/user';
+export const GITHUB_USER_EMAILS_URL = 'https://api.github.com/user/emails';
+export const GITHUB_OAUTH_SCOPES = ['read:user', 'user:email'] as const;
+export const GITHUB_API_ACCEPT_HEADER = 'application/vnd.github+json';
+export const GITHUB_JSON_ACCEPT_HEADER = 'application/json';
+export const GITHUB_USER_AGENT = 'nest-base';
+export const GITHUB_NOREPLY_EMAIL_SUFFIX = '@users.noreply.github.com';

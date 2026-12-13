@@ -18,7 +18,7 @@ Liên kết liên quan:
 
 ## Tổng quan các Phase
 
-- [ ] [Phase 1 — Biến môi trường GitHub (`GITHUB_*`) & Kiểm tra hạ tầng OAuth dùng chung](./phase-1.md)
+- [x] [Phase 1 — Biến môi trường GitHub (`GITHUB_*`) & Kiểm tra hạ tầng OAuth dùng chung](./phase-1.md)
 - [ ] [Phase 2 — Xây dựng `GitHubOAuthClient` (Node `fetch` + Zod v4 + `/user/emails`) & Đăng ký Provider](./phase-2.md)
 - [ ] [Phase 3 — Tích hợp Luồng Đăng nhập, Liên kết, Hủy liên kết & Tương tác đa Provider (Google + GitHub)](./phase-3.md)
 - [ ] [Phase 4 — Cấu hình GitHub OAuth App, Swagger, Hardening & Kiểm chứng E2E](./phase-4.md)
@@ -28,9 +28,9 @@ Liên kết liên quan:
 ## Chi tiết nhanh theo từng Phase
 
 ### Phase 1 — Biến môi trường GitHub & Kiểm tra hạ tầng OAuth ([chi tiết](./phase-1.md))
-- [ ] Mở rộng `src/config/env.validation.ts` và `.env.example` thêm nhóm all-or-nothing `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL` và cập nhật điều kiện bật `OAUTH_STATE_SECRET` / `OAUTH_FRONTEND_CALLBACK_URL` khi bật Google **hoặc** GitHub
-- [ ] Bổ sung hằng số giao thức GitHub vào `src/common/constant/oauth.constant.ts` (`GITHUB_AUTHORIZE_URL`, `GITHUB_TOKEN_URL`, `GITHUB_USER_URL`, `GITHUB_USER_EMAILS_URL`, scopes `read:user user:email`, headers `Accept` & `User-Agent`, suffix `@users.noreply.github.com`)
-- [ ] Xác minh hạ tầng OAuth dùng chung đã có đủ `OAuthProvider.GITHUB` trong enum & DB (`oauth_accounts_provider_enum`)
+- [x] Mở rộng `src/config/env.validation.ts` và `.env.example` thêm nhóm all-or-nothing `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL` và cập nhật điều kiện bật `OAUTH_STATE_SECRET` / `OAUTH_FRONTEND_CALLBACK_URL` khi bật Google **hoặc** GitHub
+- [x] Bổ sung hằng số giao thức GitHub vào `src/common/constant/oauth.constant.ts` (`GITHUB_AUTHORIZE_URL`, `GITHUB_TOKEN_URL`, `GITHUB_USER_URL`, `GITHUB_USER_EMAILS_URL`, scopes `read:user user:email`, headers `Accept` & `User-Agent`, suffix `@users.noreply.github.com`)
+- [x] Xác minh hạ tầng OAuth dùng chung đã có đủ `OAuthProvider.GITHUB` trong enum & DB (`oauth_accounts_provider_enum`)
 
 ### Phase 2 — Xây dựng `GitHubOAuthClient` & Đăng ký Provider ([chi tiết](./phase-2.md))
 - [ ] Tạo `src/modules/auth/github-oauth.client.ts` implement `OAuthProviderClient` dùng Node native `fetch` + `AbortSignal.timeout` + Zod v4 validation (0 `any`, 0 dependency mới)
