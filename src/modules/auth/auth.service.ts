@@ -93,7 +93,7 @@ export class AuthService {
   async login(loginDto: LoginDto): Promise<LoginSessionResult> {
     const user = await this.userService.findByEmailForAuth(loginDto.email);
 
-    if (!user) {
+    if (!user || user.password === null) {
       await verifyPassword(loginDto.password, DUMMY_BCRYPT_HASH);
       throw ServerException.fromErrorResponse(
         ERROR_RESPONSE.INVALID_CREDENTIALS,
@@ -187,6 +187,12 @@ export class AuthService {
 
     if (!user) {
       throw ServerException.fromErrorResponse(ERROR_RESPONSE.UNAUTHORIZED);
+    }
+
+    if (user.password === null) {
+      throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.INVALID_CURRENT_PASSWORD,
+      );
     }
 
     const isCurrentPasswordValid = await verifyPassword(

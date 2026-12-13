@@ -10,15 +10,23 @@ import {
   JWT_EXPIRES_IN_PATTERN,
   JWT_SECRET_MIN_LENGTH,
 } from '../common/constant/auth.constant.js';
+import {
+  DEFAULT_OAUTH_STATE_COOKIE_NAME,
+  OAUTH_STATE_SECRET_MIN_LENGTH,
+} from '../common/constant/oauth.constant.js';
 import { PRODUCTION_ENVIRONMENT } from '../common/constant/environment.constant.js';
 import {
   CORS_WILDCARD,
   DEFAULT_THROTTLE_LIMIT,
   DEFAULT_THROTTLE_TTL_MS,
 } from '../common/constant/security.constant.js';
-import { parseCorsOrigins } from '../common/util/parse-cors-origins.util.js';
+import {
+  normalizeOrigin,
+  parseCorsOrigins,
+} from '../common/util/parse-cors-origins.util.js';
 
 const DEFAULT_ENV_FILE_NAME = '.env';
+const HTTP_URL_PROTOCOLS = new Set(['http:', 'https:']);
 
 type JwtExpiresInString = Exclude<
   NonNullable<JwtSignOptions['expiresIn']>,
@@ -27,6 +35,154 @@ type JwtExpiresInString = Exclude<
 
 function isJwtExpiresInString(value: string): value is JwtExpiresInString {
   return JWT_EXPIRES_IN_PATTERN.test(value);
+}
+
+function isHttpUrl(value: string): boolean {
+  if (!URL.canParse(value)) {
+    return false;
+  }
+
+  return HTTP_URL_PROTOCOLS.has(new URL(value).protocol);
+}
+
+interface OAuthEnvValidationInput {
+  NODE_ENV: 'development' | 'production' | 'test';
+  CORS_ORIGINS: string;
+  JWT_ACCESS_SECRET: string;
+  JWT_REFRESH_SECRET: string;
+  OAUTH_STATE_SECRET?: string;
+  OAUTH_FRONTEND_CALLBACK_URL?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_CALLBACK_URL?: string;
+}
+
+const GOOGLE_OAUTH_ENV_FIELDS = [
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'GOOGLE_CALLBACK_URL',
+] as const;
+
+function validateHttpUrlField(
+  value: string | undefined,
+  fieldName: string,
+  context: z.RefinementCtx,
+): boolean {
+  if (value === undefined) {
+    return false;
+  }
+
+  if (!isHttpUrl(value)) {
+    context.addIssue({
+      code: 'custom',
+      path: [fieldName],
+      message: `${fieldName} must be a valid http or https URL`,
+    });
+    return false;
+  }
+
+  return true;
+}
+
+function validateOAuthEnvConfig(
+  data: OAuthEnvValidationInput,
+  context: z.RefinementCtx,
+): void {
+  const isFrontendCallbackUrlValid = validateHttpUrlField(
+    data.OAUTH_FRONTEND_CALLBACK_URL,
+    'OAUTH_FRONTEND_CALLBACK_URL',
+    context,
+  );
+  validateHttpUrlField(
+    data.GOOGLE_CALLBACK_URL,
+    'GOOGLE_CALLBACK_URL',
+    context,
+  );
+
+  if (data.OAUTH_STATE_SECRET !== undefined) {
+    if (data.OAUTH_STATE_SECRET.length < OAUTH_STATE_SECRET_MIN_LENGTH) {
+      context.addIssue({
+        code: 'custom',
+        path: ['OAUTH_STATE_SECRET'],
+        message: `OAUTH_STATE_SECRET must be at least ${OAUTH_STATE_SECRET_MIN_LENGTH} characters`,
+      });
+    }
+
+    if (
+      data.OAUTH_STATE_SECRET === data.JWT_ACCESS_SECRET ||
+      data.OAUTH_STATE_SECRET === data.JWT_REFRESH_SECRET
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['OAUTH_STATE_SECRET'],
+        message:
+          'OAUTH_STATE_SECRET must be different from JWT_ACCESS_SECRET and JWT_REFRESH_SECRET',
+      });
+    }
+  }
+
+  const configuredGoogleFields = GOOGLE_OAUTH_ENV_FIELDS.filter(
+    (field) => data[field] !== undefined,
+  );
+  const isGooglePartiallyConfigured =
+    configuredGoogleFields.length > 0 &&
+    configuredGoogleFields.length < GOOGLE_OAUTH_ENV_FIELDS.length;
+
+  if (isGooglePartiallyConfigured) {
+    for (const field of GOOGLE_OAUTH_ENV_FIELDS) {
+      if (data[field] === undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: `${field} is required when Google OAuth is configured`,
+        });
+      }
+    }
+  }
+
+  const hasAnyOAuthProvider = configuredGoogleFields.length > 0;
+
+  if (hasAnyOAuthProvider) {
+    if (data.OAUTH_STATE_SECRET === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['OAUTH_STATE_SECRET'],
+        message: 'OAUTH_STATE_SECRET is required when OAuth is enabled',
+      });
+    }
+
+    if (data.OAUTH_FRONTEND_CALLBACK_URL === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['OAUTH_FRONTEND_CALLBACK_URL'],
+        message:
+          'OAUTH_FRONTEND_CALLBACK_URL is required when OAuth is enabled',
+      });
+    }
+  }
+
+  if (
+    data.NODE_ENV === PRODUCTION_ENVIRONMENT &&
+    isFrontendCallbackUrlValid &&
+    data.OAUTH_FRONTEND_CALLBACK_URL !== undefined
+  ) {
+    const parsedCorsOrigins = parseCorsOrigins(data.CORS_ORIGINS);
+    if (Array.isArray(parsedCorsOrigins) && parsedCorsOrigins.length > 0) {
+      const allowedOrigins = new Set(parsedCorsOrigins.map(normalizeOrigin));
+      const callbackOrigin = normalizeOrigin(
+        new URL(data.OAUTH_FRONTEND_CALLBACK_URL).origin,
+      );
+
+      if (!allowedOrigins.has(callbackOrigin)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['OAUTH_FRONTEND_CALLBACK_URL'],
+          message:
+            'OAUTH_FRONTEND_CALLBACK_URL origin must be included in CORS_ORIGINS in production',
+        });
+      }
+    }
+  }
 }
 
 function emptyStringToUndefined(value: unknown): unknown {
@@ -103,6 +259,17 @@ export const envSchema = z
       .positive()
       .default(DEFAULT_THROTTLE_LIMIT),
     TRUST_PROXY: z.string().trim().default('false'),
+
+    OAUTH_STATE_SECRET: optionalNonEmptyStringFromEnv,
+    OAUTH_FRONTEND_CALLBACK_URL: optionalNonEmptyStringFromEnv,
+    OAUTH_STATE_COOKIE_NAME: z.preprocess(
+      emptyStringToUndefined,
+      z.string().trim().min(1).default(DEFAULT_OAUTH_STATE_COOKIE_NAME),
+    ),
+
+    GOOGLE_CLIENT_ID: optionalNonEmptyStringFromEnv,
+    GOOGLE_CLIENT_SECRET: optionalNonEmptyStringFromEnv,
+    GOOGLE_CALLBACK_URL: optionalNonEmptyStringFromEnv,
   })
   .superRefine((data, context) => {
     if (data.JWT_ACCESS_SECRET === data.JWT_REFRESH_SECRET) {
@@ -139,6 +306,8 @@ export const envSchema = z
         });
       }
     }
+
+    validateOAuthEnvConfig(data, context);
   });
 
 export type EnvConfig = z.infer<typeof envSchema>;

@@ -16,7 +16,7 @@ Liên kết liên quan:
 
 ## Tổng quan các Phase
 
-- [ ] [Phase 1 — Cơ sở dữ liệu OAuth, Cập nhật `users`, Migration & Biến môi trường Google](./phase-1.md)
+- [x] [Phase 1 — Cơ sở dữ liệu OAuth, Cập nhật `users`, Migration & Biến môi trường Google](./phase-1.md)
 - [ ] [Phase 2 — Hạ tầng OAuth dùng chung (PKCE, State Cookie, i18n) & Google OIDC Client](./phase-2.md)
 - [ ] [Phase 3 — Luồng Đăng nhập / Đăng ký Google, Callback Filter & One-Time Exchange](./phase-3.md)
 - [ ] [Phase 4 — Quản lý Liên kết Google (`link` / `unlink`) & Thiết lập mật khẩu OAuth-only](./phase-4.md)
@@ -27,11 +27,11 @@ Liên kết liên quan:
 ## Chi tiết nhanh theo từng Phase
 
 ### Phase 1 — Cơ sở dữ liệu OAuth, Cập nhật `users`, Migration & Biến môi trường Google ([chi tiết](./phase-1.md))
-- [ ] Tạo enum `OAuthProvider` (`google`, `github` — sẵn sàng mở rộng đa provider) và `OAuthIntent` (`login`, `link`) trong `src/common/enum/`
-- [ ] Cập nhật `User` entity (`password: string | null`, cột generated `hasPassword: boolean`, `emailVerifiedAt: Date | null`, quan hệ `oauthAccounts`) và bổ sung `hasPassword` vào `UserResponseDto` + `mapUserToResponseDto`
-- [ ] Tạo entity `OAuthAccount` (`oauth_accounts` với 2 unique constraints `(provider, providerAccountId)` và `(userId, provider)`) và `OAuthExchangeCode` (`oauth_exchange_codes` lưu hash SHA-256 hạn 60s)
-- [ ] Tạo & chạy TypeORM migration cập nhật bảng `users` và tạo mới 2 bảng `oauth_accounts`, `oauth_exchange_codes`
-- [ ] Mở rộng `src/config/env.validation.ts` và `.env.example` cho `OAUTH_STATE_SECRET`, `OAUTH_FRONTEND_CALLBACK_URL`, `OAUTH_STATE_COOKIE_NAME` và nhóm all-or-nothing `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`
+- [x] Tạo enum `OAuthProvider` (`google`, `github` — sẵn sàng mở rộng đa provider) và `OAuthIntent` (`login`, `link`) trong `src/common/enum/`
+- [x] Cập nhật `User` entity (`password: string | null`, cột generated `hasPassword: boolean`, `emailVerifiedAt: Date | null`, quan hệ `oauthAccounts`) và bổ sung `hasPassword` vào `UserResponseDto` + `mapUserToResponseDto`
+- [x] Tạo entity `OAuthAccount` (`oauth_accounts` với 2 unique constraints `(provider, providerAccountId)` và `(userId, provider)`) và `OAuthExchangeCode` (`oauth_exchange_codes` lưu hash SHA-256 hạn 60s)
+- [x] Tạo & chạy TypeORM migration cập nhật bảng `users` và tạo mới 2 bảng `oauth_accounts`, `oauth_exchange_codes`
+- [x] Mở rộng `src/config/env.validation.ts` và `.env.example` cho `OAUTH_STATE_SECRET`, `OAUTH_FRONTEND_CALLBACK_URL`, `OAUTH_STATE_COOKIE_NAME` và nhóm all-or-nothing `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`
 
 ### Phase 2 — Hạ tầng OAuth dùng chung & Google OIDC Client ([chi tiết](./phase-2.md))
 - [ ] Khai báo hằng số OAuth & Google (`src/common/constant/oauth.constant.ts`), rate limits (`security.constant.ts`) và interfaces chuẩn (`src/common/interface/oauth-*.interface.ts`)

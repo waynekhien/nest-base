@@ -1,6 +1,6 @@
 # Phase 1 — Cơ sở dữ liệu OAuth, Cập nhật `users`, Migration & Biến môi trường Google
 
-- **Trạng thái:** `[ ]` Chưa thực hiện
+- **Trạng thái:** `[x]` Đã hoàn thành
 - **Quay lại:** [File tổng tiến độ Google](./README.md) · [Tổng quan kiến trúc Google OAuth](./overview.md)
 
 ---
@@ -24,30 +24,30 @@ Thiết lập nền tảng cơ sở dữ liệu dùng chung cho OAuth 2.0 (hỗ 
 ## 3. Checklist đầu việc chi tiết
 
 ### 3.1. Enums & Hằng số nền tảng
-- [ ] **Tạo `src/common/enum/oauth-provider.enum.ts`**
+- [x] **Tạo `src/common/enum/oauth-provider.enum.ts`**
   - *Công việc:* Khai báo `OAuthProvider { GOOGLE = 'google', GITHUB = 'github' }`.
   - *Tác dụng:* Chuẩn hóa enum đa nhà cung cấp ngay từ migration đầu tiên để tránh phải `ALTER TYPE` PostgreSQL khi bổ sung GitHub.
 
-- [ ] **Tạo `src/common/enum/oauth-intent.enum.ts`**
+- [x] **Tạo `src/common/enum/oauth-intent.enum.ts`**
   - *Công việc:* Khai báo `OAuthIntent { LOGIN = 'login', LINK = 'link' }`.
   - *Tác dụng:* Tách bạch luồng đăng nhập/đăng ký với luồng liên kết tài khoản từ `/account`.
 
-- [ ] **Tạo `src/common/constant/oauth.constant.ts` (nhóm giới hạn & cookie mặc định)**
+- [x] **Tạo `src/common/constant/oauth.constant.ts` (nhóm giới hạn & cookie mặc định)**
   - *Công việc:* Khai báo `OAUTH_ROUTE_PATH = 'oauth'`, `OAUTH_COOKIE_PATH`, `DEFAULT_OAUTH_STATE_COOKIE_NAME = 'oauth_state'`, `OAUTH_PROVIDER_ACCOUNT_ID_MAX_LENGTH = 255`, `OAUTH_PROVIDER_EMAIL_MAX_LENGTH = 255`, `OAUTH_STATE_SECRET_MIN_LENGTH = 32`, `OAUTH_STATE_TTL_SECONDS = 600`, `OAUTH_EXCHANGE_CODE_TTL_MS = 60_000`.
   - *Tác dụng:* Loại bỏ hoàn toàn magic strings/numbers trong entity và validation env.
 
 ### 3.2. Entities & `UserResponseDto`
-- [ ] **Tạo `src/common/entity/oauth-account.entity.ts`**
+- [x] **Tạo `src/common/entity/oauth-account.entity.ts`**
   - *Công việc:* Ánh xạ bảng `oauth_accounts` với `id` (`uuid` PK), `userId` (`uuid`, `@Index()`, FK `ON DELETE CASCADE`), `provider` (`enumName: 'oauth_accounts_provider_enum'`), `providerAccountId` (`varchar(255)`), `providerEmail` (`varchar(255)`, `nullable: true`), `createdAt`, `updatedAt`, cùng 2 unique constraints:
     - `UQ_oauth_accounts_provider_account (provider, providerAccountId)`
     - `UQ_oauth_accounts_user_provider (userId, provider)`
   - *Tác dụng:* Ngăn 1 tài khoản Google gắn cho nhiều user và giới hạn mỗi user tối đa 1 tài khoản Google.
 
-- [ ] **Tạo `src/common/entity/oauth-exchange-code.entity.ts`**
+- [x] **Tạo `src/common/entity/oauth-exchange-code.entity.ts`**
   - *Công việc:* Ánh xạ bảng `oauth_exchange_codes` với `id` (`uuid` PK), `userId` (`uuid`, `@Index()`, FK `ON DELETE CASCADE`), `provider`, `codeHash` (`varchar(64)`, `unique: true`), `expiresAt` (`timestamptz`, `@Index()`), `consumedAt` (`timestamptz`, `nullable: true`), `createdAt`.
   - *Tác dụng:* Lưu trữ an toàn hash SHA-256 của mã đổi phiên một lần (TTL 60s).
 
-- [ ] **Cập nhật `src/common/entity/user.entity.ts`**
+- [x] **Cập nhật `src/common/entity/user.entity.ts`**
   - *Công việc:*
     - Đổi `password` sang `nullable: true` (`password: string | null`, giữ `select: false`).
     - Thêm cột generated `hasPassword`: `@Column({ type: 'boolean', insert: false, update: false, generatedType: 'STORED', asExpression: '"password" IS NOT NULL' }) readonly hasPassword: boolean;`.
@@ -55,17 +55,17 @@ Thiết lập nền tảng cơ sở dữ liệu dùng chung cho OAuth 2.0 (hỗ 
     - Thêm quan hệ `@OneToMany(() => OAuthAccount, (account) => account.user) oauthAccounts: OAuthAccount[];`.
   - *Tác dụng:* Hỗ trợ tài khoản Google-only không mật khẩu, theo dõi xác minh email và luôn trả chính xác `hasPassword` mà không làm lộ hash mật khẩu.
 
-- [ ] **Cập nhật `src/common/dto/user-response.dto.ts` và `src/common/util/map-user-to-response.util.ts`**
+- [x] **Cập nhật `src/common/dto/user-response.dto.ts` và `src/common/util/map-user-to-response.util.ts`**
   - *Công việc:* Bổ sung `hasPassword: boolean` vào `UserResponseDto` (kèm `@ApiProperty`) và ánh xạ `hasPassword: user.hasPassword` trong `mapUserToResponseDto`.
   - *Tác dụng:* Cho phép FE biết tài khoản có mật khẩu hay chưa để hiển thị đúng UI trên `/account`.
 
 ### 3.3. TypeORM Migration
-- [ ] **Tạo & chạy migration `add-oauth-accounts-and-exchange-codes`**
+- [x] **Tạo & chạy migration `add-oauth-accounts-and-exchange-codes`**
   - *Công việc:* Sinh migration cập nhật `users` (`DROP NOT NULL` trên `password`, thêm `hasPassword` generated stored, thêm `emailVerifiedAt`), tạo `oauth_accounts_provider_enum`, bảng `oauth_accounts`, bảng `oauth_exchange_codes` cùng đầy đủ index, unique constraint và FK `ON DELETE CASCADE`. Kiểm tra kỹ `up()` và `down()`.
   - *Tác dụng:* Đảm bảo đồng bộ lược đồ DB sạch theo chuẩn `DB_SYNCHRONIZE=false`.
 
 ### 3.4. Validate Biến môi trường Google & OAuth chung
-- [ ] **Cập nhật `src/config/env.validation.ts` và `.env.example`**
+- [x] **Cập nhật `src/config/env.validation.ts` và `.env.example`**
   - *Công việc:*
     - Thêm các biến tùy chọn: `OAUTH_STATE_SECRET`, `OAUTH_FRONTEND_CALLBACK_URL`, `OAUTH_STATE_COOKIE_NAME` (mặc định `'oauth_state'`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`.
     - Trong `.superRefine()`:
@@ -86,10 +86,12 @@ Thiết lập nền tảng cơ sở dữ liệu dùng chung cho OAuth 2.0 (hỗ 
 | Mới | `src/common/constant/oauth.constant.ts` | Hằng số OAuth dùng chung (path, cookie, TTL, độ dài cột) |
 | Mới | `src/common/entity/oauth-account.entity.ts` | Entity `oauth_accounts` |
 | Mới | `src/common/entity/oauth-exchange-code.entity.ts` | Entity `oauth_exchange_codes` |
-| Mới | `src/database/migrations/<ts>-add-oauth-accounts-and-exchange-codes.ts` | Migration cập nhật `users` và tạo bảng OAuth |
-| Sửa | `src/common/entity/user.entity.ts` | `password` nullable, `hasPassword` generated, `emailVerifiedAt` |
+| Mới | `src/database/migrations/1797150087493-add-oauth-accounts-and-exchange-codes.ts` | Migration cập nhật `users` và tạo bảng OAuth |
+| Sửa | `src/common/entity/user.entity.ts` | `password` nullable, `hasPassword` generated, `emailVerifiedAt`, `oauthAccounts` |
 | Sửa | `src/common/dto/user-response.dto.ts` | Bổ sung `hasPassword: boolean` |
 | Sửa | `src/common/util/map-user-to-response.util.ts` | Ánh xạ `hasPassword` |
+| Sửa | `src/modules/auth/auth.module.ts` | Đăng ký `OAuthAccount`, `OAuthExchangeCode` cho `autoLoadEntities` |
+| Sửa | `src/modules/auth/auth.service.ts` | Thu hẹp kiểu an toàn khi `user.password === null` trong `login` & `changePassword` |
 | Sửa | `src/config/env.validation.ts` | Validate `OAUTH_*` và nhóm `GOOGLE_*` |
 | Sửa | `.env.example` | Thêm mẫu biến môi trường OAuth & Google |
 
@@ -97,6 +99,6 @@ Thiết lập nền tảng cơ sở dữ liệu dùng chung cho OAuth 2.0 (hỗ 
 
 ## 5. Tiêu chí hoàn thành Phase 1
 
-- [ ] `yarn migration:run` chạy sạch trên PostgreSQL; user cũ có `hasPassword = true`, user tạo mới với `password = null` có `hasPassword = false`.
-- [ ] `validateEnv` vượt qua khi không cấu hình Google, vượt qua khi cấu hình đủ nhóm Google + `OAUTH_*`, và báo lỗi khi cấu hình thiếu 1 biến hoặc trùng JWT secret.
-- [ ] `yarn lint` và `yarn build` pass với `0 warnings, 0 errors`.
+- [x] `yarn migration:run` chạy sạch trên PostgreSQL (đã kiểm chứng cả `revert` và chạy lại); user cũ có `hasPassword = true`, user tạo mới với `password = null` có `hasPassword = false`.
+- [x] `validateEnv` vượt qua khi không cấu hình Google, vượt qua khi cấu hình đủ nhóm Google + `OAUTH_*`, và báo lỗi khi cấu hình thiếu 1 biến hoặc trùng JWT secret / sai origin production.
+- [x] `yarn lint` (`0 warnings, 0 errors`, 127 files) và `yarn build` pass sạch.

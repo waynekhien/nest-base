@@ -4,6 +4,7 @@ import {
   Entity,
   JoinTable,
   ManyToMany,
+  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -16,6 +17,7 @@ import {
   PHONE_MAX_LENGTH,
 } from '../constant/user.constant.js';
 import { UserGender } from '../enum/user-gender.enum.js';
+import { OAuthAccount } from './oauth-account.entity.js';
 import { Role } from './role.entity.js';
 
 @Entity('users')
@@ -29,8 +31,25 @@ export class User {
   @Column({ type: 'varchar', length: NAME_MAX_LENGTH })
   name: string;
 
-  @Column({ type: 'varchar', length: BCRYPT_HASH_LENGTH, select: false })
-  password: string;
+  @Column({
+    type: 'varchar',
+    length: BCRYPT_HASH_LENGTH,
+    nullable: true,
+    select: false,
+  })
+  password: string | null;
+
+  @Column({
+    type: 'boolean',
+    insert: false,
+    update: false,
+    generatedType: 'STORED',
+    asExpression: '"password" IS NOT NULL',
+  })
+  readonly hasPassword: boolean;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  emailVerifiedAt: Date | null;
 
   @Column({
     type: 'varchar',
@@ -66,6 +85,9 @@ export class User {
     inverseJoinColumn: { name: 'roleId', referencedColumnName: 'id' },
   })
   roles: Role[];
+
+  @OneToMany(() => OAuthAccount, (account) => account.user)
+  oauthAccounts: OAuthAccount[];
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
