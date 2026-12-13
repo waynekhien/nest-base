@@ -24,9 +24,12 @@ import {
   normalizeOrigin,
   parseCorsOrigins,
 } from '../common/util/parse-cors-origins.util.js';
+import {
+  isValidHttpUrl,
+  parseOAuthFrontendCallbackUrls,
+} from '../common/util/parse-oauth-callback-urls.util.js';
 
 const DEFAULT_ENV_FILE_NAME = '.env';
-const HTTP_URL_PROTOCOLS = new Set(['http:', 'https:']);
 
 type JwtExpiresInString = Exclude<
   NonNullable<JwtSignOptions['expiresIn']>,
@@ -35,14 +38,6 @@ type JwtExpiresInString = Exclude<
 
 function isJwtExpiresInString(value: string): value is JwtExpiresInString {
   return JWT_EXPIRES_IN_PATTERN.test(value);
-}
-
-function isHttpUrl(value: string): boolean {
-  if (!URL.canParse(value)) {
-    return false;
-  }
-
-  return HTTP_URL_PROTOCOLS.has(new URL(value).protocol);
 }
 
 interface OAuthEnvValidationInput {
@@ -110,7 +105,7 @@ function validateHttpUrlField(
     return false;
   }
 
-  if (!isHttpUrl(value)) {
+  if (!isValidHttpUrl(value)) {
     context.addIssue({
       code: 'custom',
       path: [fieldName],
@@ -122,13 +117,47 @@ function validateHttpUrlField(
   return true;
 }
 
+function validateFrontendCallbackUrlsField(
+  rawValue: string | undefined,
+  context: z.RefinementCtx,
+): string[] {
+  if (rawValue === undefined) {
+    return [];
+  }
+
+  const parsedUrls = parseOAuthFrontendCallbackUrls(rawValue);
+
+  if (parsedUrls.length === 0) {
+    context.addIssue({
+      code: 'custom',
+      path: ['OAUTH_FRONTEND_CALLBACK_URL'],
+      message:
+        'OAUTH_FRONTEND_CALLBACK_URL must contain at least one valid http or https URL',
+    });
+    return [];
+  }
+
+  const invalidUrls = parsedUrls.filter((url) => !isValidHttpUrl(url));
+
+  if (invalidUrls.length > 0) {
+    context.addIssue({
+      code: 'custom',
+      path: ['OAUTH_FRONTEND_CALLBACK_URL'],
+      message:
+        'OAUTH_FRONTEND_CALLBACK_URL must contain only valid comma-separated http or https URLs',
+    });
+    return [];
+  }
+
+  return parsedUrls;
+}
+
 function validateOAuthEnvConfig(
   data: OAuthEnvValidationInput,
   context: z.RefinementCtx,
 ): void {
-  const isFrontendCallbackUrlValid = validateHttpUrlField(
+  const frontendCallbackUrls = validateFrontendCallbackUrlsField(
     data.OAUTH_FRONTEND_CALLBACK_URL,
-    'OAUTH_FRONTEND_CALLBACK_URL',
     context,
   );
   validateHttpUrlField(
@@ -200,23 +229,22 @@ function validateOAuthEnvConfig(
 
   if (
     data.NODE_ENV === PRODUCTION_ENVIRONMENT &&
-    isFrontendCallbackUrlValid &&
-    data.OAUTH_FRONTEND_CALLBACK_URL !== undefined
+    frontendCallbackUrls.length > 0
   ) {
     const parsedCorsOrigins = parseCorsOrigins(data.CORS_ORIGINS);
     if (Array.isArray(parsedCorsOrigins) && parsedCorsOrigins.length > 0) {
       const allowedOrigins = new Set(parsedCorsOrigins.map(normalizeOrigin));
-      const callbackOrigin = normalizeOrigin(
-        new URL(data.OAUTH_FRONTEND_CALLBACK_URL).origin,
-      );
 
-      if (!allowedOrigins.has(callbackOrigin)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['OAUTH_FRONTEND_CALLBACK_URL'],
-          message:
-            'OAUTH_FRONTEND_CALLBACK_URL origin must be included in CORS_ORIGINS in production',
-        });
+      for (const callbackUrl of frontendCallbackUrls) {
+        const callbackOrigin = normalizeOrigin(new URL(callbackUrl).origin);
+
+        if (!allowedOrigins.has(callbackOrigin)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['OAUTH_FRONTEND_CALLBACK_URL'],
+            message: `OAUTH_FRONTEND_CALLBACK_URL origin "${callbackOrigin}" must be included in CORS_ORIGINS in production`,
+          });
+        }
       }
     }
   }

@@ -34,6 +34,11 @@ import {
   buildOAuthLinkSuccessRedirectUrl,
   buildOAuthLoginRedirectUrl,
 } from '../../common/util/oauth-redirect-url.util.js';
+import {
+  type OAuthFrontendCallbackCandidates,
+  parseOAuthFrontendCallbackUrls,
+  resolveAllowedOAuthFrontendCallbackUrl,
+} from '../../common/util/parse-oauth-callback-urls.util.js';
 import type { EnvConfig } from '../../config/env.validation.js';
 import { UserService } from '../user/user.service.js';
 import { AuthService, type LoginSessionResult } from './auth.service.js';
@@ -53,6 +58,7 @@ export interface OAuthCallbackInput {
   state?: string;
   error?: string;
   onIntentResolved?: (intent: OAuthIntent) => void;
+  onFrontendCallbackResolved?: (frontendCallbackUrl: string) => void;
 }
 
 type ExchangeTransactionOutcome =
@@ -99,15 +105,34 @@ export class OAuthService {
     }));
   }
 
+  tryResolveFrontendCallbackUrl(
+    candidates?: OAuthFrontendCallbackCandidates,
+  ): string | undefined {
+    const allowedUrls = this.getAllowedFrontendCallbackUrls();
+
+    if (allowedUrls.length === 0) {
+      return undefined;
+    }
+
+    return resolveAllowedOAuthFrontendCallbackUrl(allowedUrls, candidates);
+  }
+
   async createLoginAuthorization(
     provider: OAuthProvider,
+    callbackCandidates?: OAuthFrontendCallbackCandidates,
   ): Promise<OAuthAuthorizationInitResult> {
-    return this.createAuthorization(provider, OAuthIntent.LOGIN);
+    return this.createAuthorization(
+      provider,
+      OAuthIntent.LOGIN,
+      undefined,
+      callbackCandidates,
+    );
   }
 
   async initAccountLink(
     userId: string,
     provider: OAuthProvider,
+    callbackCandidates?: OAuthFrontendCallbackCandidates,
   ): Promise<OAuthAuthorizationInitResult> {
     this.oauthProviderService.getConfiguredClient(provider);
 
@@ -121,7 +146,12 @@ export class OAuthService {
       );
     }
 
-    return this.createAuthorization(provider, OAuthIntent.LINK, userId);
+    return this.createAuthorization(
+      provider,
+      OAuthIntent.LINK,
+      userId,
+      callbackCandidates,
+    );
   }
 
   async unlinkAccount(userId: string, provider: OAuthProvider): Promise<void> {
@@ -160,13 +190,19 @@ export class OAuthService {
   }
 
   async handleCallback(input: OAuthCallbackInput): Promise<string> {
-    const frontendCallbackUrl = this.requireFrontendCallbackUrl();
+    const allowedFrontendCallbackUrls = this.requireAllowedFrontendCallbackUrls();
     const statePayload = await this.verifyOAuthState(
       input.signedStateToken,
       input.state,
       input.provider,
     );
 
+    const frontendCallbackUrl = resolveAllowedOAuthFrontendCallbackUrl(
+      allowedFrontendCallbackUrls,
+      { requestedUrl: statePayload.frontendCallbackUrl },
+    );
+
+    input.onFrontendCallbackResolved?.(frontendCallbackUrl);
     input.onIntentResolved?.(statePayload.intent);
 
     if (input.error !== undefined && input.error.trim().length > 0) {
@@ -295,10 +331,15 @@ export class OAuthService {
     provider: OAuthProvider,
     intent: OAuthIntent,
     userId?: string,
+    callbackCandidates?: OAuthFrontendCallbackCandidates,
   ): Promise<OAuthAuthorizationInitResult> {
     const client = this.oauthProviderService.getConfiguredClient(provider);
     const stateSecret = this.requireStateSecret();
-    this.requireFrontendCallbackUrl();
+    const allowedFrontendCallbackUrls = this.requireAllowedFrontendCallbackUrls();
+    const frontendCallbackUrl = resolveAllowedOAuthFrontendCallbackUrl(
+      allowedFrontendCallbackUrls,
+      callbackCandidates,
+    );
 
     const state = generateRandomBase64UrlToken(OAUTH_STATE_BYTES);
     const codeVerifier = generateRandomBase64UrlToken(
@@ -315,6 +356,7 @@ export class OAuthService {
       codeVerifier,
       intent,
       provider,
+      frontendCallbackUrl,
       ...(userId !== undefined ? { userId } : {}),
       tokenType: OAUTH_STATE_JWT_TOKEN_TYPE,
     };
@@ -595,17 +637,24 @@ export class OAuthService {
     return stateSecret;
   }
 
-  private requireFrontendCallbackUrl(): string {
-    const callbackUrl = this.configService.get('OAUTH_FRONTEND_CALLBACK_URL', {
-      infer: true,
-    });
+  private getAllowedFrontendCallbackUrls(): string[] {
+    const rawCallbackUrls = this.configService.get(
+      'OAUTH_FRONTEND_CALLBACK_URL',
+      { infer: true },
+    );
 
-    if (callbackUrl === undefined) {
+    return parseOAuthFrontendCallbackUrls(rawCallbackUrls);
+  }
+
+  private requireAllowedFrontendCallbackUrls(): string[] {
+    const allowedUrls = this.getAllowedFrontendCallbackUrls();
+
+    if (allowedUrls.length === 0) {
       throw ServerException.fromErrorResponse(
         ERROR_RESPONSE.OAUTH_PROVIDER_NOT_CONFIGURED,
       );
     }
 
-    return callbackUrl;
+    return allowedUrls;
   }
 }

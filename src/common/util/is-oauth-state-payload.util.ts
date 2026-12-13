@@ -44,6 +44,15 @@ export function isOAuthStatePayload(
     return false;
   }
 
+  if (
+    'frontendCallbackUrl' in payload &&
+    payload.frontendCallbackUrl !== undefined &&
+    (typeof payload.frontendCallbackUrl !== 'string' ||
+      payload.frontendCallbackUrl.trim().length === 0)
+  ) {
+    return false;
+  }
+
   const userId = 'userId' in payload ? payload.userId : undefined;
 
   if (payload.intent === OAuthIntent.LINK) {

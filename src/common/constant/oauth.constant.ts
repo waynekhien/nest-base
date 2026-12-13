@@ -18,6 +18,10 @@ export const OAUTH_EXCHANGE_CODE_BYTES = 32;
 export const OAUTH_HTTP_TIMEOUT_MS = 10_000;
 export const OAUTH_STATE_JWT_TOKEN_TYPE = 'oauth_state';
 
+export const OAUTH_START_QUERY_PARAM = {
+  REDIRECT_URI: 'redirect_uri',
+} as const;
+
 export const OAUTH_CALLBACK_QUERY_PARAM = {
   CODE: 'code',
   INTENT: 'intent',
