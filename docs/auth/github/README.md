@@ -20,7 +20,7 @@ Liên kết liên quan:
 
 - [x] [Phase 1 — Biến môi trường GitHub (`GITHUB_*`) & Kiểm tra hạ tầng OAuth dùng chung](./phase-1.md)
 - [x] [Phase 2 — Xây dựng `GitHubOAuthClient` (Node `fetch` + Zod v4 + `/user/emails`) & Đăng ký Provider](./phase-2.md)
-- [ ] [Phase 3 — Tích hợp Luồng Đăng nhập, Liên kết, Hủy liên kết & Tương tác đa Provider (Google + GitHub)](./phase-3.md)
+- [x] [Phase 3 — Tích hợp Luồng Đăng nhập, Liên kết, Hủy liên kết & Tương tác đa Provider (Google + GitHub)](./phase-3.md)
 - [ ] [Phase 4 — Cấu hình GitHub OAuth App, Swagger, Hardening & Kiểm chứng E2E](./phase-4.md)
 
 ---
@@ -39,9 +39,9 @@ Liên kết liên quan:
 - [x] Đăng ký `GitHubOAuthClient` trong `AuthModule` và `OAuthProviderService` để `GET /api/v1/auth/oauth/providers` tự trả thêm `'github'`
 
 ### Phase 3 — Tích hợp Luồng Đăng nhập, Liên kết & Đa Provider ([chi tiết](./phase-3.md))
-- [ ] Xác minh trọn bộ route GitHub hoạt động qua `OAuthController` & `OAuthService`: `GET /auth/oauth/github`, `GET /auth/oauth/github/callback`, `POST /auth/oauth/exchange`, `POST /auth/oauth/github/link`, `DELETE /auth/oauth/github`
-- [ ] Kiểm chứng chính sách phân giải tài khoản: chặn Pre-Account Takeover khi trùng tài khoản local `emailVerifiedAt === null`, và tự động liên kết an toàn khi trùng email đã xác minh từ Google (`emailVerifiedAt !== null`)
-- [ ] Kiểm chứng cơ chế khóa `pessimistic_write` khi tài khoản vừa có Google vừa có GitHub (`hasPassword === false` vẫn được phép hủy 1 trong 2, chỉ chặn khi gỡ provider cuối cùng)
+- [x] Xác minh trọn bộ route GitHub hoạt động qua `OAuthController` & `OAuthService`: `GET /auth/oauth/github`, `GET /auth/oauth/github/callback`, `POST /auth/oauth/exchange`, `POST /auth/oauth/github/link`, `DELETE /auth/oauth/github`
+- [x] Kiểm chứng chính sách phân giải tài khoản: chặn Pre-Account Takeover khi trùng tài khoản local `emailVerifiedAt === null`, và tự động liên kết an toàn khi trùng email đã xác minh từ Google (`emailVerifiedAt !== null`)
+- [x] Kiểm chứng cơ chế khóa `pessimistic_write` khi tài khoản vừa có Google vừa có GitHub (`hasPassword === false` vẫn được phép hủy 1 trong 2, chỉ chặn khi gỡ provider cuối cùng)
 
 ### Phase 4 — Cấu hình GitHub OAuth App, Swagger, Hardening & Kiểm chứng E2E ([chi tiết](./phase-4.md))
 - [ ] Cập nhật hướng dẫn tạo GitHub OAuth App (local qua Vite proxy & production — tách 2 app vì GitHub giới hạn 1 callback URL/app) và `nest-base/README.md`
