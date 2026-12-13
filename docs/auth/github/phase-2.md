@@ -1,6 +1,6 @@
 # Phase 2 — Xây dựng `GitHubOAuthClient` (Node `fetch` + Zod v4 + `/user/emails`) & Đăng ký Provider
 
-- **Trạng thái:** `[ ]` Chưa thực hiện
+- **Trạng thái:** `[x]` Đã hoàn thành
 - **Quay lại:** [File tổng tiến độ GitHub](./README.md) · [Tổng quan kiến trúc GitHub OAuth](./overview.md)
 
 ---
@@ -23,20 +23,20 @@ Xây dựng `GitHubOAuthClient` thuần TypeScript (implement `OAuthProviderClie
 ## 3. Checklist đầu việc chi tiết
 
 ### 3.1. Triển khai `src/modules/auth/github-oauth.client.ts`
-- [ ] **Định nghĩa Zod v4 schemas cho phản hồi GitHub**
+- [x] **Định nghĩa Zod v4 schemas cho phản hồi GitHub**
   - *Công việc:*
     - `githubTokenResponseSchema`: hỗ trợ phân nhánh rõ giữa response thành công (`{ access_token: z.string().min(1) }`) và response lỗi GitHub trả trong HTTP `200` (`{ error: z.string().min(1), error_description: z.string().optional() }`).
     - `githubUserSchema`: `{ id: z.number().int().positive(), login: z.string().min(1), name: z.string().nullable().optional(), email: z.string().nullable().optional(), avatar_url: z.string().nullable().optional() }`.
     - `githubUserEmailSchema` & `githubUserEmailsSchema`: mảng `{ email: z.string().min(1), primary: z.boolean(), verified: z.boolean() }`.
   - *Tác dụng:* Loại bỏ hoàn toàn rủi ro runtime khi GitHub thay đổi payload hoặc trả lỗi dưới mã HTTP `200`.
 
-- [ ] **Triển khai `isConfigured()` & `buildAuthorizationUrl({ state, codeChallenge })`**
+- [x] **Triển khai `isConfigured()` & `buildAuthorizationUrl({ state, codeChallenge })`**
   - *Công việc:*
     - `readonly provider = OAuthProvider.GITHUB`.
     - `isConfigured()` trả `true` khi đủ 3 biến `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`.
     - Dựng URL tới `GITHUB_AUTHORIZE_URL` kèm `client_id`, `redirect_uri`, `scope=read:user user:email`, `state`, `code_challenge`, `code_challenge_method=S256`.
 
-- [ ] **Triển khai `exchangeCodeForProfile({ code, codeVerifier })`**
+- [x] **Triển khai `exchangeCodeForProfile({ code, codeVerifier })`**
   - *Công việc:*
     1. **Đổi authorization `code` lấy `access_token`:** `POST GITHUB_TOKEN_URL` với `Accept: application/json`, `Content-Type: application/x-www-form-urlencoded`, body `client_id`, `client_secret`, `code`, `redirect_uri`, `code_verifier`, `signal: AbortSignal.timeout(OAUTH_HTTP_TIMEOUT_MS)`. Nếu có `error` hoặc thiếu `access_token` → ném `ERROR_RESPONSE.OAUTH_PROVIDER_ERROR`.
     2. **Đọc thông tin hồ sơ & email song song (`Promise.all`):**
@@ -55,9 +55,9 @@ Xây dựng `GitHubOAuthClient` thuần TypeScript (implement `OAuthProviderClie
   - *Tác dụng:* Hoạt động chính xác cả khi người dùng GitHub ẩn email công khai và đảm bảo định danh không bị hỏng khi đổi username GitHub.
 
 ### 3.2. Đăng ký vào `OAuthProviderService` & `AuthModule`
-- [ ] **Cập nhật `src/modules/auth/oauth-provider.service.ts`**
+- [x] **Cập nhật `src/modules/auth/oauth-provider.service.ts`**
   - *Công việc:* Inject `GitHubOAuthClient` vào constructor cùng `GoogleOAuthClient` và đưa vào map/registry các `OAuthProviderClient`.
-- [ ] **Cập nhật `src/modules/auth/auth.module.ts`**
+- [x] **Cập nhật `src/modules/auth/auth.module.ts`**
   - *Công việc:* Đăng ký `GitHubOAuthClient` trong mảng `providers` của `AuthModule`.
   - *Tác dụng:* Toàn bộ endpoints `/api/v1/auth/oauth/github*` và `GET /api/v1/auth/oauth/providers` tự động hỗ trợ GitHub mà không cần sửa `OAuthController` hay `OAuthService`.
 
@@ -75,7 +75,7 @@ Xây dựng `GitHubOAuthClient` thuần TypeScript (implement `OAuthProviderClie
 
 ## 5. Tiêu chí hoàn thành Phase 2
 
-- [ ] `GET /api/v1/auth/oauth/providers` tự động trả về `'github'` khi cấu hình đủ `GITHUB_*`, và không trả về `'github'` khi để trống `GITHUB_*`.
-- [ ] `GitHubOAuthClient` xử lý chuẩn trường hợp `GET /user` trả `email: null` nhờ đọc `/user/emails`, và bắt được lỗi GitHub trả trong HTTP `200`.
-- [ ] Không có bất kỳ `any` hay `try/catch` nuốt lỗi nào.
-- [ ] `yarn lint` và `yarn build` pass với `0 warnings, 0 errors`.
+- [x] `GET /api/v1/auth/oauth/providers` tự động trả về `'github'` khi cấu hình đủ `GITHUB_*`, và không trả về `'github'` khi để trống `GITHUB_*`.
+- [x] `GitHubOAuthClient` xử lý chuẩn trường hợp `GET /user` trả `email: null` nhờ đọc `/user/emails`, và bắt được lỗi GitHub trả trong HTTP `200`.
+- [x] Không có bất kỳ `any` hay `try/catch` nuốt lỗi nào.
+- [x] `yarn lint` (`0 warnings, 0 errors`, 147 files) và `yarn build` pass sạch.

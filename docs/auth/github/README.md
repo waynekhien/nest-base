@@ -19,7 +19,7 @@ Liên kết liên quan:
 ## Tổng quan các Phase
 
 - [x] [Phase 1 — Biến môi trường GitHub (`GITHUB_*`) & Kiểm tra hạ tầng OAuth dùng chung](./phase-1.md)
-- [ ] [Phase 2 — Xây dựng `GitHubOAuthClient` (Node `fetch` + Zod v4 + `/user/emails`) & Đăng ký Provider](./phase-2.md)
+- [x] [Phase 2 — Xây dựng `GitHubOAuthClient` (Node `fetch` + Zod v4 + `/user/emails`) & Đăng ký Provider](./phase-2.md)
 - [ ] [Phase 3 — Tích hợp Luồng Đăng nhập, Liên kết, Hủy liên kết & Tương tác đa Provider (Google + GitHub)](./phase-3.md)
 - [ ] [Phase 4 — Cấu hình GitHub OAuth App, Swagger, Hardening & Kiểm chứng E2E](./phase-4.md)
 
@@ -33,10 +33,10 @@ Liên kết liên quan:
 - [x] Xác minh hạ tầng OAuth dùng chung đã có đủ `OAuthProvider.GITHUB` trong enum & DB (`oauth_accounts_provider_enum`)
 
 ### Phase 2 — Xây dựng `GitHubOAuthClient` & Đăng ký Provider ([chi tiết](./phase-2.md))
-- [ ] Tạo `src/modules/auth/github-oauth.client.ts` implement `OAuthProviderClient` dùng Node native `fetch` + `AbortSignal.timeout` + Zod v4 validation (0 `any`, 0 dependency mới)
-- [ ] Xử lý đủ đặc thù GitHub: gắn `Accept: application/json` khi đổi token, kiểm tra lỗi trả về kể cả khi HTTP `200`, gắn `Accept: application/vnd.github+json` + `User-Agent: nest-base` khi gọi `/user` & `/user/emails`
-- [ ] Triển khai thuật toán chọn email đã xác minh từ `GET /user/emails` (ưu tiên `primary && verified` → `verified` không phải noreply → `verified` còn lại; fallback `name = profile.name?.trim() || profile.login`)
-- [ ] Đăng ký `GitHubOAuthClient` trong `AuthModule` và `OAuthProviderService` để `GET /api/v1/auth/oauth/providers` tự trả thêm `'github'`
+- [x] Tạo `src/modules/auth/github-oauth.client.ts` implement `OAuthProviderClient` dùng Node native `fetch` + `AbortSignal.timeout` + Zod v4 validation (0 `any`, 0 dependency mới)
+- [x] Xử lý đủ đặc thù GitHub: gắn `Accept: application/json` khi đổi token, kiểm tra lỗi trả về kể cả khi HTTP `200`, gắn `Accept: application/vnd.github+json` + `User-Agent: nest-base` khi gọi `/user` & `/user/emails`
+- [x] Triển khai thuật toán chọn email đã xác minh từ `GET /user/emails` (ưu tiên `primary && verified` → `verified` không phải noreply → `verified` còn lại; fallback `name = profile.name?.trim() || profile.login`)
+- [x] Đăng ký `GitHubOAuthClient` trong `AuthModule` và `OAuthProviderService` để `GET /api/v1/auth/oauth/providers` tự trả thêm `'github'`
 
 ### Phase 3 — Tích hợp Luồng Đăng nhập, Liên kết & Đa Provider ([chi tiết](./phase-3.md))
 - [ ] Xác minh trọn bộ route GitHub hoạt động qua `OAuthController` & `OAuthService`: `GET /auth/oauth/github`, `GET /auth/oauth/github/callback`, `POST /auth/oauth/exchange`, `POST /auth/oauth/github/link`, `DELETE /auth/oauth/github`

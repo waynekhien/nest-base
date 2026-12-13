@@ -16,6 +16,7 @@ import type { EnvConfig } from '../../config/env.validation.js';
 import { UserModule } from '../user/user.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { GitHubOAuthClient } from './github-oauth.client.js';
 import { GoogleOAuthClient } from './google-oauth.client.js';
 import { OAuthProviderService } from './oauth-provider.service.js';
 import { OAuthController } from './oauth.controller.js';
@@ -46,6 +47,7 @@ import { OAuthService } from './oauth.service.js';
     AuthService,
     OAuthService,
     GoogleOAuthClient,
+    GitHubOAuthClient,
     OAuthProviderService,
     OAuthCallbackExceptionFilter,
     JwtAccessStrategy,
