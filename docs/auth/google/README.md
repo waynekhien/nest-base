@@ -20,7 +20,7 @@ Liên kết liên quan:
 - [x] [Phase 2 — Hạ tầng OAuth dùng chung (PKCE, State Cookie, i18n) & Google OIDC Client](./phase-2.md)
 - [x] [Phase 3 — Luồng Đăng nhập / Đăng ký Google, Callback Filter & One-Time Exchange](./phase-3.md)
 - [x] [Phase 4 — Quản lý Liên kết Google (`link` / `unlink`) & Thiết lập mật khẩu OAuth-only](./phase-4.md)
-- [ ] [Phase 5 — Cấu hình Google Cloud Console, Swagger, Hardening & Kiểm chứng E2E](./phase-5.md)
+- [x] [Phase 5 — Cấu hình Google Cloud Console, Swagger, Hardening & Kiểm chứng E2E](./phase-5.md) *(hoàn tất phần BE; còn kiểm thử trình duyệt cùng FE + Google Console thật)*
 
 ---
 
@@ -54,6 +54,6 @@ Liên kết liên quan:
 - [x] Triển khai `POST /api/v1/auth/set-password` (Bearer JWT, `5 req/phút`) cho tài khoản Google-only (`hasPassword === false`), đồng thời hardening `POST /auth/login` (dummy bcrypt khi `password === null`) và `PATCH /auth/change-password` (`400 password_not_set`)
 
 ### Phase 5 — Cấu hình Google Cloud Console, Swagger, Hardening & Kiểm chứng E2E ([chi tiết](./phase-5.md))
-- [ ] Hoàn thiện Swagger decorators cho toàn bộ API OAuth & `POST /auth/set-password`
-- [ ] Rà soát toàn diện checklist bảo mật OAuth & 5 nguyên tắc `AGENTS.md` (`yarn lint`, `yarn build`)
-- [ ] Kiểm thử End-to-End Google OAuth cùng Frontend `react-project-base` với Google Cloud Console thật
+- [x] Hoàn thiện Swagger decorators cho toàn bộ API OAuth & `POST /auth/set-password` và cập nhật `nest-base/README.md`
+- [x] Rà soát toàn diện checklist bảo mật OAuth & 5 nguyên tắc `AGENTS.md` (`yarn lint`, `yarn build`, kiểm thử HTTP tự động BE + Swagger + i18n + cron)
+- [ ] Kiểm thử trình duyệt End-to-End Google OAuth cùng Frontend `react-project-base` với Google Cloud Console thật *(chờ hoàn tất FE)*

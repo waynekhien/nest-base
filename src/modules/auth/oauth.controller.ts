@@ -19,11 +19,13 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiFoundResponse,
   ApiHeader,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
@@ -177,6 +179,14 @@ export class OAuthController {
     summary: 'Khởi tạo luồng đăng nhập / đăng ký OAuth 2.0 (redirect 302)',
   })
   @ApiParam({ name: 'provider', enum: OAuthProvider })
+  @ApiFoundResponse({
+    description:
+      'Chuyển hướng 302 tới trang ủy quyền của nhà cung cấp OAuth kèm Set-Cookie oauth_state (HttpOnly, SameSite=Lax)',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu trong thời gian ngắn',
+    type: HttpErrorResponseDto,
+  })
   async startLogin(
     @Param('provider', ParseOAuthProviderPipe) provider: OAuthProvider,
     @Res() response: Response,
@@ -202,6 +212,29 @@ export class OAuthController {
       'Tiếp nhận callback từ OAuth provider và redirect về Frontend kèm mã đổi phiên hoặc trạng thái',
   })
   @ApiParam({ name: 'provider', enum: OAuthProvider })
+  @ApiQuery({
+    name: 'code',
+    required: false,
+    description: 'Authorization code do OAuth provider trả về',
+  })
+  @ApiQuery({
+    name: 'state',
+    required: false,
+    description: 'Chuỗi state chống CSRF đối chiếu với cookie oauth_state',
+  })
+  @ApiQuery({
+    name: 'error',
+    required: false,
+    description: 'Mã lỗi từ OAuth provider khi người dùng từ chối cấp quyền',
+  })
+  @ApiFoundResponse({
+    description:
+      'Chuyển hướng 302 về OAUTH_FRONTEND_CALLBACK_URL kèm one-time exchange code, trạng thái liên kết hoặc errorCode',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Gửi quá nhiều yêu cầu trong thời gian ngắn',
+    type: HttpErrorResponseDto,
+  })
   async handleCallback(
     @Param('provider', ParseOAuthProviderPipe) provider: OAuthProvider,
     @Query('code') code: string | undefined,

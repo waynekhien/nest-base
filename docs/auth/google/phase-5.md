@@ -1,6 +1,6 @@
 # Phase 5 — Cấu hình Google Cloud Console, Swagger, Hardening & Kiểm chứng E2E
 
-- **Trạng thái:** `[ ]` Chưa thực hiện
+- **Trạng thái:** `[x]` Đã hoàn thành phần BE *(còn bước kiểm thử trình duyệt cùng Google Cloud Console thật & FE sau khi triển khai FE)*
 - **Quay lại:** [File tổng tiến độ Google](./README.md) · [Tổng quan kiến trúc Google OAuth](./overview.md)
 
 ---
@@ -38,30 +38,23 @@ GOOGLE_CALLBACK_URL=http://localhost:5173/api/v1/auth/oauth/google/callback
 ## 3. Checklist đầu việc chi tiết
 
 ### 3.1. Swagger & Tài liệu gốc
-- [ ] **Hoàn thiện Swagger decorators** trên `OAuthController` và `POST /auth/set-password` (`@ApiOperation`, `@ApiParam`, `@ApiSuccessResponse`, `@ApiNoContentResponse`, `@ApiBearerAuth`, `@ApiHeader(CSRF_HEADER_SWAGGER_NAME)` và các mã lỗi `4xx`/`5xx`).
-- [ ] **Cập nhật `nest-base/README.md`** bổ sung biến môi trường Google OAuth & tóm tắt luồng OAuth.
+- [x] **Hoàn thiện Swagger decorators** trên `OAuthController` và `POST /auth/set-password` (`@ApiOperation`, `@ApiParam`, `@ApiQuery`, `@ApiFoundResponse`, `@ApiSuccessResponse`, `@ApiSuccessArrayResponse`, `@ApiNoContentResponse`, `@ApiBearerAuth`, `@ApiHeader(CSRF_HEADER_SWAGGER_NAME)` và các mã lỗi `4xx`/`5xx`).
+- [x] **Cập nhật `nest-base/README.md`** bổ sung biến môi trường Google OAuth & tóm tắt luồng OAuth.
 
 ### 3.2. Rà soát Bảo mật & `AGENTS.md`
-- [ ] Kiểm tra PKCE `S256`, `state` (32B) so khớp `timingSafeEqual`, `oauth_state` cookie (`HttpOnly`, `SameSite=Lax`, tự xóa tại callback).
-- [ ] Kiểm tra không lộ token trên URL, one-time exchange code lưu SHA-256 (TTL 60s, `pessimistic_write`), chống Open Redirect, chống OWASP Pre-Account Takeover, không lưu Google token vào DB, và `Cache-Control: no-store` trên mọi route `/api/v1/auth/*` & `/api/v1/auth/oauth/*`.
-- [ ] Kiểm tra 0 `any`, không nuốt lỗi trong `try/catch`, đúng vị trí thư mục Rule 5, không tạo file test mới.
-- [ ] Chạy `yarn lint` (`0 warnings, 0 errors`) và `yarn build` sạch.
+- [x] Kiểm tra PKCE `S256`, `state` (32B) so khớp `timingSafeEqual`, `oauth_state` cookie (`HttpOnly`, `SameSite=Lax`, tự xóa tại callback).
+- [x] Kiểm tra không lộ token trên URL, one-time exchange code lưu SHA-256 (TTL 60s, `pessimistic_write`, cam kết đánh dấu `consumedAt` kể cả khi gặp `user_deactivated`), chống Open Redirect, chống OWASP Pre-Account Takeover, không lưu Google token vào DB, và `Cache-Control: no-store` trên mọi route `/api/v1/auth/*` & `/api/v1/auth/oauth/*`.
+- [x] Kiểm tra 0 `any`, không nuốt lỗi trong `try/catch`, đúng vị trí thư mục Rule 5, không tạo file test mới.
+- [x] Chạy `yarn lint` (`0 warnings, 0 errors`, 146 files) và `yarn build` sạch.
 
 ### 3.3. Kiểm chứng End-to-End Google (BE ↔ FE)
-- [ ] **Đăng ký mới bằng Google:** Email chưa tồn tại → tạo user (`hasPassword: false`, `emailVerifiedAt != null`, role `user`), cấp session (`accessToken` + `HttpOnly Cookie`), `F5` giữ phiên.
-- [ ] **Đăng nhập lại bằng Google:** Đăng nhập thẳng vào user hiện hữu.
-- [ ] **Chống Pre-Account Takeover:** Tài khoản local tạo bằng `POST /auth/register` (`emailVerifiedAt = null`) → thử đăng nhập Google cùng email → BE redirect `errorCode=oauth_email_already_registered`.
-- [ ] **Hủy trên màn hình consent Google:** Redirect `errorCode=oauth_access_denied`.
-- [ ] **Liên kết & Hủy liên kết Google trên `/account`:**
-  - User local liên kết Google thành công → `GET /auth/oauth/accounts` có Google → hủy liên kết thành công (`204`).
-  - User Google-only (`hasPassword: false`) cố hủy liên kết Google → `400 oauth_cannot_unlink_last_method`.
-  - User Google-only gọi `POST /auth/set-password` → `hasPassword: true` → hủy liên kết Google thành công và đăng nhập lại bằng mật khẩu mới.
-- [ ] **Kịch bản biên:** Dùng lại exchange `code` lần 2 / sau 60s → `401 invalid_oauth_exchange_code`; thiếu `X-Requested-With` trên `/exchange` → `403 csrf_validation_failed`; tài khoản `isActive = false` → `user_deactivated`; đổi `Accept-Language: vi` ↔ `en` trả đúng ngôn ngữ.
+- [x] **Kiểm thử HTTP tự động toàn bộ luồng BE (trên `dist/` + PostgreSQL + mock Google profile):** đăng ký mới (`hasPassword: false`, `emailVerifiedAt != null`), đăng nhập lại, chống Pre-Account Takeover (`oauth_email_already_registered`), `access_denied` + extra Google query params (`scope`, `authuser`, `prompt`), liên kết (kể cả khác email gốc & chặn trùng user khác), hủy liên kết (`400 oauth_cannot_unlink_last_method` → `POST /auth/set-password` → `204`), reuse code (`401`), thiếu CSRF header (`403`), tài khoản bị khóa (`user_deactivated`), cron dọn exchange code, Swagger OpenAPI spec, và đổi `Accept-Language: vi` ↔ `en`.
+- [ ] **Kiểm thử trình duyệt End-to-End cùng Google Cloud Console thật & Frontend `react-project-base`** *(thực hiện sau khi hoàn tất phần FE)*
 
 ---
 
 ## 4. Tiêu chí hoàn tất Google OAuth BE (Definition of Done)
 
-- [ ] Toàn bộ 5 Phase trong [README.md](./README.md) đạt `[x]`.
-- [ ] Tất cả kịch bản E2E Google hoạt động ổn định.
-- [ ] `yarn lint` và `yarn build` thoát với mã `0`.
+- [x] Toàn bộ 5 Phase phần BE trong [README.md](./README.md) đạt trạng thái `[x]`.
+- [ ] Kịch bản trình duyệt E2E cùng Google Cloud Console thật & FE vượt qua sau khi triển khai FE.
+- [x] `yarn lint` và `yarn build` thoát với mã `0`.

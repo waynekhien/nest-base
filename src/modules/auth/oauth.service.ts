@@ -55,6 +55,11 @@ export interface OAuthCallbackInput {
   onIntentResolved?: (intent: OAuthIntent) => void;
 }
 
+type ExchangeTransactionOutcome =
+  | { status: 'success'; session: LoginSessionResult }
+  | { status: 'invalid' }
+  | { status: 'deactivated' };
+
 @Injectable()
 export class OAuthService {
   private readonly logger = new Logger(OAuthService.name);
@@ -212,44 +217,57 @@ export class OAuthService {
   async exchangeCodeForSession(code: string): Promise<LoginSessionResult> {
     const codeHash = hashToken(code);
 
-    return this.dataSource.transaction(async (manager) => {
-      const codeRecord = await manager.findOne(OAuthExchangeCode, {
-        where: { codeHash },
-        lock: { mode: 'pessimistic_write' },
-      });
+    const outcome = await this.dataSource.transaction<ExchangeTransactionOutcome>(
+      async (manager) => {
+        const codeRecord = await manager.findOne(OAuthExchangeCode, {
+          where: { codeHash },
+          lock: { mode: 'pessimistic_write' },
+        });
 
-      if (
-        !codeRecord ||
-        codeRecord.consumedAt !== null ||
-        codeRecord.expiresAt.getTime() <= Date.now()
-      ) {
-        throw ServerException.fromErrorResponse(
-          ERROR_RESPONSE.INVALID_OAUTH_EXCHANGE_CODE,
+        if (
+          !codeRecord ||
+          codeRecord.consumedAt !== null ||
+          codeRecord.expiresAt.getTime() <= Date.now()
+        ) {
+          return { status: 'invalid' };
+        }
+
+        codeRecord.consumedAt = new Date();
+        await manager.save(OAuthExchangeCode, codeRecord);
+
+        const user = await manager.findOne(User, {
+          where: { id: codeRecord.userId },
+          relations: { roles: { permissions: true } },
+        });
+
+        if (!user) {
+          return { status: 'invalid' };
+        }
+
+        if (!user.isActive) {
+          return { status: 'deactivated' };
+        }
+
+        const session = await this.authService.issueSessionForUser(
+          manager,
+          user,
         );
-      }
 
-      codeRecord.consumedAt = new Date();
-      await manager.save(OAuthExchangeCode, codeRecord);
+        return { status: 'success', session };
+      },
+    );
 
-      const user = await manager.findOne(User, {
-        where: { id: codeRecord.userId },
-        relations: { roles: { permissions: true } },
-      });
+    if (outcome.status === 'invalid') {
+      throw ServerException.fromErrorResponse(
+        ERROR_RESPONSE.INVALID_OAUTH_EXCHANGE_CODE,
+      );
+    }
 
-      if (!user) {
-        throw ServerException.fromErrorResponse(
-          ERROR_RESPONSE.INVALID_OAUTH_EXCHANGE_CODE,
-        );
-      }
+    if (outcome.status === 'deactivated') {
+      throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_DEACTIVATED);
+    }
 
-      if (!user.isActive) {
-        throw ServerException.fromErrorResponse(
-          ERROR_RESPONSE.USER_DEACTIVATED,
-        );
-      }
-
-      return this.authService.issueSessionForUser(manager, user);
-    });
+    return outcome.session;
   }
 
   @Cron(OAUTH_EXCHANGE_CODE_CLEANUP_CRON)
