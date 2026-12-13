@@ -8,5 +8,6 @@ export interface OAuthStatePayload {
   intent: OAuthIntent;
   provider: OAuthProvider;
   userId?: string;
+  frontendCallbackUrl?: string;
   tokenType: typeof OAUTH_STATE_JWT_TOKEN_TYPE;
 }

@@ -34,7 +34,10 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { AUTH_ROUTE_PATH } from '../../common/constant/auth.constant.js';
-import { OAUTH_ROUTE_PATH } from '../../common/constant/oauth.constant.js';
+import {
+  OAUTH_ROUTE_PATH,
+  OAUTH_START_QUERY_PARAM,
+} from '../../common/constant/oauth.constant.js';
 import { RESPONSE_MESSAGE } from '../../common/constant/response.constant.js';
 import {
   AUTH_OAUTH_LINK_THROTTLE,
@@ -69,6 +72,7 @@ import {
   resolveOAuthStateCookieConfig,
   setOAuthStateCookie,
 } from '../../common/util/oauth-state-cookie.util.js';
+import { extractOAuthCallbackCandidatesFromRequest } from '../../common/util/parse-oauth-callback-urls.util.js';
 import type { EnvConfig } from '../../config/env.validation.js';
 import { ConnectedOAuthAccountResponseDto } from './dto/connected-oauth-account-response.dto.js';
 import { ExchangeOAuthCodeDto } from './dto/exchange-oauth-code.dto.js';
@@ -179,6 +183,12 @@ export class OAuthController {
     summary: 'Khởi tạo luồng đăng nhập / đăng ký OAuth 2.0 (redirect 302)',
   })
   @ApiParam({ name: 'provider', enum: OAuthProvider })
+  @ApiQuery({
+    name: OAUTH_START_QUERY_PARAM.REDIRECT_URI,
+    required: false,
+    description:
+      'URL callback Frontend tùy chọn (chỉ được chấp nhận nếu khớp allowlist OAUTH_FRONTEND_CALLBACK_URL)',
+  })
   @ApiFoundResponse({
     description:
       'Chuyển hướng 302 tới trang ủy quyền của nhà cung cấp OAuth kèm Set-Cookie oauth_state (HttpOnly, SameSite=Lax)',
@@ -189,10 +199,23 @@ export class OAuthController {
   })
   async startLogin(
     @Param('provider', ParseOAuthProviderPipe) provider: OAuthProvider,
+    @Query(OAUTH_START_QUERY_PARAM.REDIRECT_URI)
+    redirectUri: string | undefined,
+    @Req() request: Request & RequestWithId,
     @Res() response: Response,
   ): Promise<void> {
+    const callbackCandidates = extractOAuthCallbackCandidatesFromRequest(
+      request,
+      redirectUri,
+    );
+    request.oauthFrontendCallbackUrl =
+      this.oauthService.tryResolveFrontendCallbackUrl(callbackCandidates);
+
     const { authorizationUrl, signedStateToken } =
-      await this.oauthService.createLoginAuthorization(provider);
+      await this.oauthService.createLoginAuthorization(
+        provider,
+        callbackCandidates,
+      );
 
     setOAuthStateCookie(
       response,
@@ -259,6 +282,9 @@ export class OAuthController {
       onIntentResolved: (intent) => {
         request.oauthIntent = intent;
       },
+      onFrontendCallbackResolved: (frontendCallbackUrl) => {
+        request.oauthFrontendCallbackUrl = frontendCallbackUrl;
+      },
     });
 
     response.redirect(HttpStatus.FOUND, redirectUrl);
@@ -302,10 +328,17 @@ export class OAuthController {
   async initAccountLink(
     @CurrentUser() user: UserResponseDto,
     @Param('provider', ParseOAuthProviderPipe) provider: OAuthProvider,
+    @Req() request: Request & RequestWithId,
     @Res({ passthrough: true }) response: Response,
   ): Promise<OAuthLinkInitResponseDto> {
+    const callbackCandidates =
+      extractOAuthCallbackCandidatesFromRequest(request);
     const { authorizationUrl, signedStateToken } =
-      await this.oauthService.initAccountLink(user.id, provider);
+      await this.oauthService.initAccountLink(
+        user.id,
+        provider,
+        callbackCandidates,
+      );
 
     setOAuthStateCookie(
       response,

@@ -22,6 +22,11 @@ import {
   clearOAuthStateCookie,
   resolveOAuthStateCookieConfig,
 } from '../util/oauth-state-cookie.util.js';
+import {
+  extractOAuthCallbackCandidatesFromRequest,
+  parseOAuthFrontendCallbackUrls,
+  resolveAllowedOAuthFrontendCallbackUrl,
+} from '../util/parse-oauth-callback-urls.util.js';
 
 const UNKNOWN_REQUEST_ID = 'unknown';
 
@@ -75,12 +80,11 @@ export class OAuthCallbackExceptionFilter implements ExceptionFilter {
     const resolvedError = this.resolveErrorMetadata(exception);
     this.logException(request, resolvedError.statusCode, resolvedError.errorCode, exception);
 
-    const frontendCallbackUrl = this.configService.get(
-      'OAUTH_FRONTEND_CALLBACK_URL',
-      { infer: true },
+    const allowedFrontendCallbackUrls = parseOAuthFrontendCallbackUrls(
+      this.configService.get('OAUTH_FRONTEND_CALLBACK_URL', { infer: true }),
     );
 
-    if (frontendCallbackUrl === undefined) {
+    if (allowedFrontendCallbackUrls.length === 0) {
       const locale = this.i18nService.resolveRequestLocale(request);
       applyLocaleResponseHeaders(response, locale);
 
@@ -98,6 +102,12 @@ export class OAuthCallbackExceptionFilter implements ExceptionFilter {
       return;
     }
 
+    const frontendCallbackUrl =
+      request.oauthFrontendCallbackUrl ??
+      resolveAllowedOAuthFrontendCallbackUrl(
+        allowedFrontendCallbackUrls,
+        extractOAuthCallbackCandidatesFromRequest(request),
+      );
     const intent = request.oauthIntent ?? OAuthIntent.LOGIN;
     const provider = extractProviderParam(request);
     const redirectUrl = buildOAuthErrorRedirectUrl(
