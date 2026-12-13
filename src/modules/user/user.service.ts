@@ -32,6 +32,11 @@ export interface RegisterUserInput {
   dateOfBirth?: string | null;
 }
 
+export interface CreateOAuthUserInput {
+  email: string;
+  name: string;
+}
+
 export interface UpdateOwnProfileInput {
   name?: string;
   description?: string | null;
@@ -91,6 +96,28 @@ export class UserService {
       isActive: true,
       tokenVersion: INITIAL_TOKEN_VERSION,
       password: await hashPassword(input.password),
+      roles: [defaultRole],
+    });
+
+    return this.saveUser(manager, user);
+  }
+
+  async createOAuthUser(
+    manager: EntityManager,
+    input: CreateOAuthUserInput,
+  ): Promise<User> {
+    const defaultRole = await this.roleService.getDefaultUserRole();
+    const user = manager.create(User, {
+      email: input.email,
+      name: input.name,
+      description: null,
+      gender: null,
+      phone: null,
+      dateOfBirth: null,
+      isActive: true,
+      tokenVersion: INITIAL_TOKEN_VERSION,
+      password: null,
+      emailVerifiedAt: new Date(),
       roles: [defaultRole],
     });
 

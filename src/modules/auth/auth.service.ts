@@ -116,10 +116,14 @@ export class AuthService {
       throw ServerException.fromErrorResponse(ERROR_RESPONSE.USER_DEACTIVATED);
     }
 
-    const tokens = await this.issueTokenPair(
-      this.refreshTokenRepository.manager,
-      user,
-    );
+    return this.issueSessionForUser(this.refreshTokenRepository.manager, user);
+  }
+
+  async issueSessionForUser(
+    manager: EntityManager,
+    user: User,
+  ): Promise<LoginSessionResult> {
+    const tokens = await this.issueTokenPair(manager, user);
 
     return {
       accessToken: tokens.accessToken,

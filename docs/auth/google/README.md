@@ -18,7 +18,7 @@ Liên kết liên quan:
 
 - [x] [Phase 1 — Cơ sở dữ liệu OAuth, Cập nhật `users`, Migration & Biến môi trường Google](./phase-1.md)
 - [x] [Phase 2 — Hạ tầng OAuth dùng chung (PKCE, State Cookie, i18n) & Google OIDC Client](./phase-2.md)
-- [ ] [Phase 3 — Luồng Đăng nhập / Đăng ký Google, Callback Filter & One-Time Exchange](./phase-3.md)
+- [x] [Phase 3 — Luồng Đăng nhập / Đăng ký Google, Callback Filter & One-Time Exchange](./phase-3.md)
 - [ ] [Phase 4 — Quản lý Liên kết Google (`link` / `unlink`) & Thiết lập mật khẩu OAuth-only](./phase-4.md)
 - [ ] [Phase 5 — Cấu hình Google Cloud Console, Swagger, Hardening & Kiểm chứng E2E](./phase-5.md)
 
@@ -40,11 +40,11 @@ Liên kết liên quan:
 - [x] Bổ sung bộ mã lỗi OAuth & password (`ServerExceptionType`, `ERROR_RESPONSE`), thông điệp thành công (`RESPONSE_MESSAGE`) và từ điển song ngữ `en` / `vi`
 
 ### Phase 3 — Luồng Đăng nhập / Đăng ký Google, Callback Filter & One-Time Exchange ([chi tiết](./phase-3.md))
-- [ ] Tạo `OAuthCallbackExceptionFilter` (`src/common/filter/oauth-callback-exception.filter.ts`) bắt mọi lỗi ở 2 route redirect, xóa `oauth_state` cookie, ghi log chuẩn và redirect về `OAUTH_FRONTEND_CALLBACK_URL` kèm `errorCode`
-- [ ] Xây dựng `OAuthService` & `OAuthController` (`@Controller('auth/oauth')`) đăng ký cùng `noStoreCacheMiddleware` trong `AppModule`
-- [ ] Triển khai `GET /api/v1/auth/oauth/:provider` (hoạt động cho `google`, `302 Found`, `@RawResponse()`) sinh `state` + PKCE `S256` + `oauth_state` cookie
-- [ ] Triển khai `GET /api/v1/auth/oauth/:provider/callback` (`302 Found`, `@RawResponse()`, không bị `forbidNonWhitelisted` chặn extra query params của Google như `scope`, `authuser`, `prompt`, `hd`) xử lý Account Resolution chống OWASP Pre-Account Takeover và cấp One-Time Exchange Code (60s)
-- [ ] Triển khai `POST /api/v1/auth/oauth/exchange` (`@Public()`, `CookieCsrfGuard`, `pessimistic_write`) đổi mã lấy `{ accessToken, user }` + `HttpOnly Cookie` `refresh_token` và cron dọn `oauth_exchange_codes`
+- [x] Tạo `OAuthCallbackExceptionFilter` (`src/common/filter/oauth-callback-exception.filter.ts`) bắt mọi lỗi ở 2 route redirect, xóa `oauth_state` cookie, ghi log chuẩn và redirect về `OAUTH_FRONTEND_CALLBACK_URL` kèm `errorCode`
+- [x] Xây dựng `OAuthService` & `OAuthController` (`@Controller('auth/oauth')`) đăng ký cùng `noStoreCacheMiddleware` trong `AppModule`
+- [x] Triển khai `GET /api/v1/auth/oauth/:provider` (hoạt động cho `google`, `302 Found`, `@RawResponse()`) sinh `state` + PKCE `S256` + `oauth_state` cookie
+- [x] Triển khai `GET /api/v1/auth/oauth/:provider/callback` (`302 Found`, `@RawResponse()`, không bị `forbidNonWhitelisted` chặn extra query params của Google như `scope`, `authuser`, `prompt`, `hd`) xử lý Account Resolution chống OWASP Pre-Account Takeover và cấp One-Time Exchange Code (60s)
+- [x] Triển khai `POST /api/v1/auth/oauth/exchange` (`@Public()`, `CookieCsrfGuard`, `pessimistic_write`) đổi mã lấy `{ accessToken, user }` + `HttpOnly Cookie` `refresh_token` và cron dọn `oauth_exchange_codes`
 
 ### Phase 4 — Quản lý Liên kết Google & Thiết lập mật khẩu OAuth-only ([chi tiết](./phase-4.md))
 - [ ] Triển khai `GET /api/v1/auth/oauth/providers` (public) trả danh sách provider đang bật trên server

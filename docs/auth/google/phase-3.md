@@ -1,6 +1,6 @@
 # Phase 3 — Luồng Đăng nhập / Đăng ký Google, Callback Filter & One-Time Exchange
 
-- **Trạng thái:** `[ ]` Chưa thực hiện
+- **Trạng thái:** `[x]` Đã hoàn thành
 - **Quay lại:** [File tổng tiến độ Google](./README.md) · [Tổng quan kiến trúc Google OAuth](./overview.md)
 
 ---
@@ -22,7 +22,7 @@ Hoàn thiện luồng lõi **Đăng nhập / Đăng ký bằng Google** trên Ba
 ## 3. Checklist đầu việc chi tiết
 
 ### 3.1. `OAuthCallbackExceptionFilter` (`src/common/filter/oauth-callback-exception.filter.ts`)
-- [ ] **Xây dựng filter chuyển ngoại lệ route redirect về Frontend an toàn**
+- [x] **Xây dựng filter chuyển ngoại lệ route redirect về Frontend an toàn**
   - *Công việc:*
     - Ghi log đầy đủ ngữ cảnh (`requestId`, `method`, `url`, `errorCode`, `stack`, `cause`).
     - Luôn gọi `clearOAuthStateCookie(response, oauthStateCookieConfig)`.
@@ -31,18 +31,18 @@ Hoàn thiện luồng lõi **Đăng nhập / Đăng ký bằng Google** trên Ba
   - *Tác dụng:* Người dùng không bao giờ nhìn thấy màn hình JSON thô trên trình duyệt khi Google OAuth lỗi.
 
 ### 3.2. Mở rộng `UserService` & `AuthService`
-- [ ] **Thêm `createOAuthUser` vào `src/modules/user/user.service.ts`**
+- [x] **Thêm `createOAuthUser` vào `src/modules/user/user.service.ts`**
   - *Công việc:* Tạo `User` trong transaction với `password: null`, `emailVerifiedAt: new Date()`, `isActive: true`, `tokenVersion: INITIAL_TOKEN_VERSION`, `roles: [defaultUserRole]`, xử lý unique email qua `isUniqueViolation`.
-- [ ] **Mở `issueSessionForUser` trong `src/modules/auth/auth.service.ts`**
+- [x] **Mở `issueSessionForUser` trong `src/modules/auth/auth.service.ts`**
   - *Công việc:* Xuất phương thức `issueSessionForUser(manager, user): Promise<LoginSessionResult>` tái sử dụng trực tiếp `issueTokenPair` và `mapUserToResponseDto`.
   - *Tác dụng:* Giữ 100% thống nhất cơ chế phát hành `accessToken` (`tokenVersion`) và `refreshToken` giữa đăng nhập truyền thống và đăng nhập Google.
 
 ### 3.3. Xây dựng `OAuthService` (`src/modules/auth/oauth.service.ts`)
-- [ ] **Khởi tạo và xác thực `oauth_state` JWT**
+- [x] **Khởi tạo và xác thực `oauth_state` JWT**
   - *Công việc:*
     - `createOAuthAuthorization(provider, intent, userId?)`: sinh `state` + PKCE `S256`, dựng `authorizationUrl` qua `OAuthProviderService`, ký `OAuthStatePayload` bằng `OAUTH_STATE_SECRET` (TTL `600s`).
     - `verifyOAuthState(signedStateToken, returnedState, expectedProvider)`: verify chữ ký JWT, kiểm tra `tokenType === 'oauth_state'`, `provider === expectedProvider`, và `isSafeEqualString(payload.state, returnedState)`; sai/thiếu ném `OAUTH_INVALID_STATE`.
-- [ ] **Xử lý Callback `intent = 'login'` (Account Resolution & One-Time Exchange Code)**
+- [x] **Xử lý Callback `intent = 'login'` (Account Resolution & One-Time Exchange Code)**
   - *Công việc:*
     - Bắt `query.error` (vd `access_denied`) → ném `OAUTH_ACCESS_DENIED` (gắn `request.oauthIntent` từ state hợp lệ nếu có).
     - Đổi `code` + `codeVerifier` lấy `OAuthUserProfile` qua `OAuthProviderService`.
@@ -53,17 +53,17 @@ Hoàn thiện luồng lõi **Đăng nhập / Đăng ký bằng Google** trên Ba
          - Nếu chưa tồn tại `User`: tạo mới qua `userService.createOAuthUser` và tạo `OAuthAccount`.
       3. Sinh `rawExchangeCode` (`32 bytes` `base64url`), lưu `OAuthExchangeCode` (`codeHash = hashToken(...)`, `expiresAt = now + 60s`, `consumedAt = null`).
     - Trả `buildOAuthLoginRedirectUrl(frontendCallbackUrl, provider, rawExchangeCode)`.
-- [ ] **Triển khai `exchangeCodeForSession(code)` & Cron dọn dẹp**
+- [x] **Triển khai `exchangeCodeForSession(code)` & Cron dọn dẹp**
   - *Công việc:*
     - Trong transaction với khóa `pessimistic_write` trên `OAuthExchangeCode` theo `hashToken(code)`: kiểm tra tồn tại, `consumedAt === null`, chưa hết hạn → đánh dấu `consumedAt = new Date()`, nạp `User` kèm `roles.permissions`, kiểm tra `user.isActive` → gọi `authService.issueSessionForUser`.
     - Gắn `@Cron(OAUTH_EXCHANGE_CODE_CLEANUP_CRON)` xóa bản ghi hết hạn hoặc đã dùng.
 
 ### 3.4. DTO, `OAuthController` & Đăng ký Module
-- [ ] **Tạo `src/modules/auth/dto/exchange-oauth-code.dto.ts`**
+- [x] **Tạo `src/modules/auth/dto/exchange-oauth-code.dto.ts`**
   - *Công việc:* Validate `code` (`trim`, `@IsString`, `@IsNotEmpty`, `@MaxLength(128)`) với `VALIDATION_MESSAGE` i18n keys.
-- [ ] **Tạo `src/modules/auth/oauth.controller.ts`**
+- [x] **Tạo `src/modules/auth/oauth.controller.ts`**
   - *Công việc:* Khai báo `POST exchange` (`@Public()`, `CookieCsrfGuard`, `AUTH_OAUTH_THROTTLE`, `setRefreshTokenCookie`), `GET :provider` (`@Public()`, `@RawResponse()`, `OAuthCallbackExceptionFilter`, `ParseOAuthProviderPipe`), và `GET :provider/callback` (`@Public()`, `@RawResponse()`, `OAuthCallbackExceptionFilter`, xóa ngay `oauth_state` cookie trước khi xử lý).
-- [ ] **Cập nhật `src/modules/auth/auth.module.ts` và `src/app.module.ts`**
+- [x] **Cập nhật `src/modules/auth/auth.module.ts` và `src/app.module.ts`**
   - *Công việc:* Đăng ký `OAuthAccount`, `OAuthExchangeCode`, `OAuthController`, `OAuthService`, `OAuthProviderService`, `GoogleOAuthClient`, `OAuthCallbackExceptionFilter` trong `AuthModule`; gắn `noStoreCacheMiddleware` cho `OAuthController` trong `AppModule`.
 
 ---
@@ -72,10 +72,12 @@ Hoàn thiện luồng lõi **Đăng nhập / Đăng ký bằng Google** trên Ba
 
 | Loại | Đường dẫn | Vai trò |
 | :--- | :--- | :--- |
+| Mới | `src/common/util/is-oauth-state-payload.util.ts` | Type guard kiểm tra payload `OAuthStatePayload` không dùng `any` |
 | Mới | `src/common/filter/oauth-callback-exception.filter.ts` | Filter chuyển ngoại lệ route redirect về FE kèm `errorCode` |
 | Mới | `src/modules/auth/dto/exchange-oauth-code.dto.ts` | DTO validate `{ code }` trên `POST /auth/oauth/exchange` |
 | Mới | `src/modules/auth/oauth.service.ts` | Xử lý state, callback, account resolution, exchange & cron |
 | Mới | `src/modules/auth/oauth.controller.ts` | Controller cho `/api/v1/auth/oauth/*` |
+| Sửa | `src/common/interface/request-with-id.interface.ts` | Bổ sung `oauthIntent` & `params` phục vụ `OAuthCallbackExceptionFilter` |
 | Sửa | `src/modules/user/user.service.ts` | Thêm `createOAuthUser` |
 | Sửa | `src/modules/auth/auth.service.ts` | Mở `issueSessionForUser` tái sử dụng `issueTokenPair` |
 | Sửa | `src/modules/auth/auth.module.ts` | Đăng ký OAuth entities, controller, services & Google client |
@@ -85,7 +87,7 @@ Hoàn thiện luồng lõi **Đăng nhập / Đăng ký bằng Google** trên Ba
 
 ## 5. Tiêu chí hoàn thành Phase 3
 
-- [ ] `GET /api/v1/auth/oauth/google` redirect `302` sang Google kèm `code_challenge` (`S256`), `prompt=select_account` và `Set-Cookie: oauth_state` (`HttpOnly`, `SameSite=Lax`).
-- [ ] Callback Google chứa thêm `scope`, `authuser`, `prompt` không bị `ValidationPipe` từ chối `422`; các lỗi (`access_denied`, sai `state`, `oauth_email_already_registered`, `user_deactivated`) đều xóa `oauth_state` cookie và redirect sạch về FE.
-- [ ] `POST /api/v1/auth/oauth/exchange` đổi thành công đúng 1 lần (đặt `HttpOnly Cookie` `refresh_token` + trả `{ accessToken, user }`), gọi lần 2 bị từ chối `401 invalid_oauth_exchange_code`.
-- [ ] `yarn lint` và `yarn build` pass với `0 warnings, 0 errors`.
+- [x] `GET /api/v1/auth/oauth/google` redirect `302` sang Google kèm `code_challenge` (`S256`), `prompt=select_account`, `Cache-Control: no-store` và `Set-Cookie: oauth_state` (`HttpOnly`, `SameSite=Lax`).
+- [x] Callback Google chứa thêm `scope`, `authuser`, `prompt` không bị `ValidationPipe` từ chối `422`; các lỗi (`access_denied`, sai `state`, `oauth_email_already_registered`, `user_deactivated`) đều xóa `oauth_state` cookie và redirect sạch về FE.
+- [x] `POST /api/v1/auth/oauth/exchange` đổi thành công đúng 1 lần (bảo vệ bởi `CookieCsrfGuard`, đặt `HttpOnly Cookie` `refresh_token` + trả `{ accessToken, user }`), gọi lần 2 bị từ chối `401 invalid_oauth_exchange_code`.
+- [x] `yarn lint` (`0 warnings, 0 errors`, 142 files) và `yarn build` pass sạch.

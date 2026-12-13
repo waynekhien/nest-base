@@ -7,6 +7,7 @@ import { JWT_ACCESS_STRATEGY } from '../../common/constant/auth.constant.js';
 import { OAuthAccount } from '../../common/entity/oauth-account.entity.js';
 import { OAuthExchangeCode } from '../../common/entity/oauth-exchange-code.entity.js';
 import { RefreshToken } from '../../common/entity/refresh-token.entity.js';
+import { OAuthCallbackExceptionFilter } from '../../common/filter/oauth-callback-exception.filter.js';
 import { CookieCsrfGuard } from '../../common/guard/cookie-csrf.guard.js';
 import { JwtRefreshGuard } from '../../common/guard/jwt-refresh.guard.js';
 import { JwtAccessStrategy } from '../../common/strategy/jwt-access.strategy.js';
@@ -17,6 +18,8 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { GoogleOAuthClient } from './google-oauth.client.js';
 import { OAuthProviderService } from './oauth-provider.service.js';
+import { OAuthController } from './oauth.controller.js';
+import { OAuthService } from './oauth.service.js';
 
 @Module({
   imports: [
@@ -38,11 +41,13 @@ import { OAuthProviderService } from './oauth-provider.service.js';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, OAuthController],
   providers: [
     AuthService,
+    OAuthService,
     GoogleOAuthClient,
     OAuthProviderService,
+    OAuthCallbackExceptionFilter,
     JwtAccessStrategy,
     JwtRefreshStrategy,
     CookieCsrfGuard,
